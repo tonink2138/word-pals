@@ -1,0 +1,40 @@
+.rush-game{display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.6svh,18px);width:100%;color:var(--ink)}
+.rush-game .rush-count{display:flex;flex-direction:column;width:min(80%,340px);padding:16px;font-size:1.2rem;background:var(--sun)}
+.rush-count strong{font-size:min(26svh,10rem);line-height:1.1}
+.rush-top,.rush-dots,.rush-game .rush-prompt,.rush-game .rush-card,.rush-check{display:flex;align-items:center;justify-content:center}
+.rush-top{width:min(100%,740px);gap:7px}
+.rush-top img,.rush-prompt img:first-child{width:32px;height:32px;flex:none}
+.rush-bar{flex:1;height:22px;border:var(--line);border-radius:20px;overflow:hidden;background:var(--card)}
+.rush-fill{height:100%;background:var(--sky);transform-origin:left}
+.rush-low{background:var(--sun);animation:rush-pulse 1.4s ease-in-out infinite alternate}
+.rush-number{font-size:1.4rem;line-height:1.2;font-variant-numeric:tabular-nums;min-width:2ch;text-align:center}
+.rush-dots{gap:3px;flex-wrap:wrap;max-width:40%}
+.rush-dots i{width:clamp(9px,2.6vw,15px);aspect-ratio:1;border:2px solid var(--ink);border-radius:50%;background:white}
+.rush-dots .rush-hit{background:var(--leaf)}
+.rush-game .rush-prompt{gap:8px;min-width:min(220px,100%);max-width:100%;padding:5px 14px;font-size:clamp(22px,4svh,36px);background:var(--sun)}
+.rush-clue{width:clamp(68px,13svh,144px);height:clamp(68px,13svh,144px);object-fit:contain;background:white;border-radius:14px}
+.rush-grid{--cols:3;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:8px;width:min(100%,74svh,780px)}
+.rush-grid:is([data-n="2"],[data-n="4"]){--cols:2;width:min(100%,49svh,540px)}
+.rush-game .rush-card{position:relative;min-width:0;width:100%;aspect-ratio:1;padding:4px;border:var(--line);border-radius:var(--radius);background:var(--card);font-size:clamp(16px,3vw,26px)}
+.rush-card>img{position:absolute;width:92%;height:92%;object-fit:contain}
+.rush-game .en{min-width:0;overflow-wrap:anywhere;white-space:normal;line-height:1.12}
+.rush-text .rush-card{aspect-ratio:auto;min-height:clamp(56px,11svh,110px)}
+.rush-game .rush-yes{background:#dcf8de;border-color:#23763a}
+.rush-check{position:absolute;right:-5px;top:-6px;width:30px;height:30px;border:var(--line);border-radius:50%;background:var(--leaf)}
+.rush-check img{width:85%;height:85%}
+.rush-game .rush-no{opacity:.42;animation:rush-shake .4s}
+@keyframes rush-shake{25%,75%{transform:translateX(-4px)}50%{transform:translateX(4px)}}
+@keyframes rush-pulse{to{opacity:.65}}
+@media(max-height:500px) and (orientation:landscape){
+  .rush-game{display:grid;grid-template-columns:26% 1fr;justify-items:center;gap:8px}
+  .rush-top{grid-column:1/-1}
+  .rush-game .rush-prompt{min-width:0;padding:4px;gap:3px;font-size:18px;flex-direction:column}
+  .rush-grid,.rush-grid:is([data-n="2"],[data-n="4"]){width:min(100%,calc(var(--cols) * 21svh));gap:6px}
+  .rush-grid[data-n="6"]:not(.rush-text){--cols:6;width:100%}
+  .rush-grid.rush-text{width:100%}
+  .rush-text .rush-card{font-size:16px;min-height:52px}
+  .rush-game .rush-count{grid-column:1/-1;padding:6px}
+}
+@media(prefers-reduced-motion:reduce){
+  .rush-game .rush-no,.rush-low{animation:none}
+}

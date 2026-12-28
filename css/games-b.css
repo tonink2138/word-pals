@@ -1,0 +1,78 @@
+.memory-tip {
+  text-align:center; font-weight:800; margin-bottom:10px;
+}
+.memory-grid {
+  display:grid; grid-template-columns:repeat(4, minmax(0, 1fr));
+  gap:clamp(5px, 1.4vw, 12px); max-width:min(720px, 68svh); margin:auto;
+}
+.memory-grid .memory-card {
+  position:relative; display:grid; place-items:center; width:100%; min-width:0;
+  height:auto; aspect-ratio:1; padding:3px; border:var(--line); border-radius:15px;
+  background:var(--sky); color:var(--ink); font-size:clamp(30px, 6vw, 52px);
+  box-shadow:0 3px var(--ink); container-type:inline-size;
+}
+.memory-grid .memory-open { background:white; }
+.memory-card .memory-pic { width:94%; height:94%; position:absolute; object-fit:contain; }
+.memory-card .en {
+  font-size:clamp(11px, 16cqi, 26px); line-height:1.1; white-space:normal;
+  overflow-wrap:anywhere; min-width:0; max-width:100%;
+}
+.memory-grid .memory-card:disabled {
+  background:#ebffea; box-shadow:0 3px var(--leaf); opacity:1; filter:none; cursor:default;
+}
+.memory-check, .spell-ok::after, .missing-ok::after {
+  position:absolute; right:-4px; top:-6px; background:#fff; color:var(--ink);
+  border:2px solid var(--ink); border-radius:50%; 
+  width:20px; height:20px; box-sizing:content-box; text-align:center;
+}
+
+.spell, .missing {
+  display:flex; flex-direction:column; align-items:center; gap:clamp(9px, 1.8svh, 18px);
+  text-align:center; font-size:clamp(18px, 3vw, 26px); font-weight:800;
+}
+.spell .spell-pic, .missing .missing-pic {
+  width:min(30svh, 240px); height:min(30svh, 240px); background:white;
+  border:var(--line); border-radius:var(--radius); object-fit:contain; padding:6px;
+}
+.spell-clue, .spell-row, .spell-bank, .missing-row, .missing-bank {
+  display:flex; flex-wrap:wrap; justify-content:center; align-items:center;
+  gap:6px; width:100%; max-width:680px;
+}
+.spell-clue { gap:10px; }
+.spell-clue .btn { padding:4px 10px; min-height:48px; font-size:17px; }
+.spell-clue .spell-hint { background:var(--sun); }
+.spell-row, .spell-bank, .missing-row, .missing-bank { gap:5px; }
+.spell .spell-slot, .spell .spell-tile, .missing .missing-tile, .missing-slot {
+  position:relative; display:grid; place-items:center; box-sizing:border-box;
+  width:clamp(48px, 7vw, 64px); height:clamp(48px, 7vw, 64px);
+  padding:0; border:var(--line); border-radius:12px; background:white;
+  color:var(--ink); font-size:clamp(26px, 4vw, 36px); line-height:1;
+}
+.spell .spell-slot:disabled { opacity:1; background:#fff8df; border-style:dashed; box-shadow:none; }
+.spell .spell-tile, .missing .missing-tile { background:var(--sun); box-shadow:0 3px var(--ink); }
+.spell .spell-tile:disabled { visibility:hidden; }
+.spell .spell-ok, .missing .missing-ok { background:#ccf6ce; }
+.memory-check .ico { width:100%; height:100%; display:block; }
+.spell-ok::after, .missing-ok::after { content:''; background:#fff url(../ui/check.webp) center/90% no-repeat; }
+.missing-slot { width:clamp(32px, 5vw, 54px); border:none; background:transparent; }
+.missing-next { background:var(--sun); border:var(--line); }
+.spell .spell-miss, .missing .missing-miss, .memory-grid .memory-miss,
+.jigsaw .jigsaw-miss:enabled { opacity:.55; }
+@media (max-width:520px) {
+  .spell .spell-pic { width:17svh; height:17svh; }
+  .spell-row, .spell-bank { gap:4px; }
+  .spell-row:has(.spell-slot:nth-child(11)) { column-gap:1px; row-gap:7px; }
+  .spell:has(.spell-slot:nth-child(11)) { gap:8px; }
+  .spell:has(.spell-slot:nth-child(11)) .spell-pic { width:13svh; height:13svh; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .spell-miss, .missing-miss, .memory-miss, .jigsaw-miss:enabled { animation:spell-shake .36s; }
+  .memory-open:not(.memory-miss) { animation:memory-flip .22s; }
+  .jigsaw-done { animation:jigsaw-pop .55s; }
+}
+@keyframes spell-shake {
+  20%, 60% { translate:-4px; }
+  40%, 80% { translate:4px; }
+}
+@keyframes memory-flip { from { transform:rotateY(85deg); } }
+@keyframes jigsaw-pop { 50% { transform:scale(1.05) rotate(2deg); } }
