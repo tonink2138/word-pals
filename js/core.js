@@ -47,7 +47,7 @@
       hits: counts(s.hits), miss: counts(s.miss), seenLv: num(s.seenLv), path: counts(s.path), half: counts(s.half), days, updated: num(s.updated)
     };
   };
-  const db = { device: { sound: true, micMode: '', thai: true }, teacher: null, students: [], guest: VK.student({ id: 'guest' }) };
+  const db = { device: { sound: true, micMode: '', thai: true, music: true }, teacher: null, students: [], guest: VK.student({ id: 'guest' }) };
   try {
     const old = JSON.parse(localStorage.getItem(KEY) || '{}');
     Object.assign(db.device, old.device); db.teacher = old.teacher || null;
@@ -140,22 +140,33 @@
       player.play().catch(e => { if (e.name !== 'AbortError') end(e.name === 'NotAllowedError'); });
     });
   }
-  function synthSay(text, slow, lang) {
-    return new Promise(resolve => {
-      if (!synth) return resolve();
-      const u = new SpeechSynthesisUtterance(text);
-      if (lang === 'th') { u.lang = 'th-TH'; const th = synth.getVoices().filter(v => /^th/i.test(v.lang)); u.voice = th.find(v => /enhanced|premium|natural/i.test(v.name + v.voiceURI)) || th.find(v => v.localService) || th[0] || null; } else { if (!voice) pickVoice(); if (voice) u.voice = voice; u.lang = voice ? voice.lang : 'en-US'; }
-      u.rate = slow ? 0.5 : 0.85;
-      const guard = setTimeout(resolve, 2500 + text.length * 180);
-      u.onend = u.onerror = () => { clearTimeout(guard); resolve(); };
-      VK._utter = u; synth.speak(u); // keep a reference: Chrome garbage-collects it otherwise
-    });
+  let hushed = 0; const hush = () => { if (synth && (synth.speaking || synth.pending)) { synth.cancel(); hushed = performance.now(); } };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  async function synthSay(text, slow, lang) {
+    if (!synth) return;
+    const token = speakToken;
+    for (let go = 0; go < 2; go++) { // Safari on iPad loses a sentence that starts right after another was stopped, so leave a moment, and say it again if it never began
+      const rest = 140 - (performance.now() - hushed); if (rest > 0) await wait(rest);
+      if (token !== speakToken) return;
+      if (synth.paused) synth.resume();
+      const began = await new Promise(resolve => {
+        const u = new SpeechSynthesisUtterance(text); let on = false;
+        if (lang === 'th') { u.lang = 'th-TH'; const th = synth.getVoices().filter(v => /^th/i.test(v.lang)), v = th.find(v => /enhanced|premium|natural/i.test(v.name + v.voiceURI)) || th.find(v => v.localService) || th[0]; if (v) u.voice = v; } else { if (!voice) pickVoice(); if (voice) u.voice = voice; u.lang = voice ? voice.lang : 'en-US'; }
+        u.rate = slow ? 0.5 : 0.85;
+        const late = setTimeout(() => { if (!on && !synth.speaking) resolve(false); }, 1500), guard = setTimeout(() => resolve(true), 2500 + text.length * 180), end = ok => { clearTimeout(late); clearTimeout(guard); resolve(ok); };
+        u.onstart = () => { on = true; }; u.onend = () => end(true); u.onerror = e => end(on || token !== speakToken || e.error === 'interrupted' || e.error === 'canceled');
+        VK._utter = u; synth.speak(u); // keep a reference: Chrome garbage-collects it otherwise
+      });
+      if (began) return;
+      synth.cancel(); hushed = performance.now();
+    }
   }
   const pause = ms => new Promise(r => setTimeout(r, ms));
   let mine = null; // the child's own recording being played back
   const dropMine = () => { if (mine) { mine.pause(); URL.revokeObjectURL(mine.src); mine = null; } };
-  function silence() { dropMine(); if (stopClip) { player.pause(); stopClip(true); } if (synth) synth.cancel(); }
+  function silence() { dropMine(); if (stopClip) { player.pause(); stopClip(true); } hush(); }
   /** Play parts one after another: {file, text, lang, rate, gap, on}. A newer call replaces an older one. Resolves true if it played to the end. */
+  VK.speaking = () => !!stopClip || !!mine || !!(synth && synth.speaking);
   async function sequence(parts) {
     const token = ++speakToken; silence();
     for (const p of parts) {
@@ -252,10 +263,14 @@
     g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol || 0.16, at + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
     o.connect(g).connect(ac.destination); o.start(at); o.stop(at + dur + 0.02);
   }
-  const TUNES = { tap: [[620, 0, .07]], pop: [[880, 0, .06], [420, .03, .09]], snap: [[520, 0, .06], [780, .05, .09]], good: [[660, 0, .12], [880, .1, .2]], bad: [[240, 0, .16], [200, .12, .2]], win: [[523, 0, .15], [659, .13, .15], [784, .26, .15], [1047, .39, .4]] };
+  const TUNES = { press: [[540, 0, .07, 'sine', .07], [810, .012, .05, 'sine', .025]], tap: [[620, 0, .07]], pop: [[880, 0, .06], [420, .03, .09]], snap: [[520, 0, .06], [780, .05, .09]], good: [[660, 0, .12], [880, .1, .2]], bad: [[240, 0, .16], [200, .12, .2]], win: [[523, 0, .15], [659, .13, .15], [784, .26, .15], [1047, .39, .4]] };
+  VK.lastSfx = -1e9;
+  /** The one shared sound mixer; call it inside a touch so that phones and tablets allow it. */
+  VK.audio = function () { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); } catch (e) { /* no audio */ } return ac; };
   VK.sfx = function (name) {
     if (!state.sound || !TUNES[name]) return;
-    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); TUNES[name].forEach(([f, d, l]) => tone(f, ac.currentTime + d, l)); } catch (e) { /* no audio */ }
+    VK.lastSfx = performance.now();
+    try { VK.audio(); TUNES[name].forEach(([f, d, l, type, vol]) => tone(f, ac.currentTime + d, l, type, vol)); } catch (e) { /* no audio */ }
   };
 
   // ---------- checking a spoken word ----------

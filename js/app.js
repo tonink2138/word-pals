@@ -91,7 +91,7 @@
     show('home',
       el('header', { class: 'top' },
         el('button', { class: 'who', onclick: logout, 'aria-label': 'เปลี่ยนผู้เล่น' }, VK.pic(byKey[me.avatar] || byKey['animals/cat']), el('span', {}, el('b', { text: me.id === 'guest' ? 'ผู้เล่นทั่วไป' : me.name }), el('small', { text: 'เปลี่ยนผู้เล่น' }))),
-        palCard, el('a', { class: 'btn', href: '#/stickers', 'aria-label': `สมุดสติกเกอร์ มี ${me.stars} ดาว` }, '{star} ', String(me.stars)), el('a', { class: 'btn round', href: '#/settings', 'aria-label': 'ตั้งค่า' }, '{settings}')),
+        palCard, el('a', { class: 'btn', href: '#/stickers', 'aria-label': `สมุดสติกเกอร์ มี ${me.stars} ดาว` }, '{star} ', String(me.stars)), VK.musicButton(), el('a', { class: 'btn round', href: '#/settings', 'aria-label': 'ตั้งค่า' }, '{settings}')),
       heroes, pick, grid, el('label', { class: 'search' }, search), found);
   }
 
@@ -303,7 +303,8 @@
     show('settings', el('header', { class: 'top' }, back('#/home'), el('h1', { text: 'ตั้งค่า' })),
       el('section', { class: 'panel' }, el('h2', { text: 'ระดับชั้น' }), pick(VK.me.grade, Object.entries(GRADES).map(([g, x]) => [g, x[0]]), v => { VK.me.grade = v; })),
       el('section', { class: 'panel' }, el('h2', { text: 'จุดเริ่มผจญภัย' }), el('p', { text: 'ถ้าด่านตอนนี้ง่ายไป ทำแบบทดสอบสั้นๆ เพื่อเริ่มในดินแดนที่เหมาะกับหนู' }), el('div', { class: 'row left' }, el('a', { class: 'btn', href: '#/placement', text: 'ทดสอบหาจุดเริ่ม' }))),
-      el('section', { class: 'panel' }, el('h2', { text: 'เสียงเอฟเฟกต์' }), pick(d.sound, [[true, 'เปิด'], [false, 'ปิด']], v => { d.sound = v; })),
+      el('section', { class: 'panel' }, el('h2', { text: 'เพลงเปียโนหน้าหลัก' }), pick(d.music !== false, [[true, 'เปิด'], [false, 'ปิด']], v => VK.music(v))),
+      el('section', { class: 'panel' }, el('h2', { text: 'เสียงเอฟเฟกต์และเสียงกดปุ่ม' }), pick(d.sound, [[true, 'เปิด'], [false, 'ปิด']], v => { d.sound = v; })),
       el('section', { class: 'panel' }, el('h2', { text: 'เสียงคำแปลภาษาไทย' }), pick(d.thai, [[true, 'เปิด'], [false, 'ปิด']], v => { d.thai = v; })),
       el('section', { class: 'panel' }, el('h2', { text: 'การฝึกพูด' }), pick(d.micMode, [...(VK.canRecord ? [['local', 'อัดแล้วฟังเอง']] : []), ...(VK.canRecognise ? [['auto', 'ให้เครื่องตรวจเสียง']] : [])], v => { d.micMode = v; }),
         el('p', { text: 'แบบอัดเอง เสียงไม่ออกจากเครื่อง ส่วนแบบตรวจเสียง เบราว์เซอร์อาจส่งเสียงไปที่ Google หรือ Apple และมักต้องต่ออินเทอร์เน็ต' })),
