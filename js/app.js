@@ -121,7 +121,7 @@
   function credit(w) { VK.me.hits[w.key] = (VK.me.hits[w.key] || 0) + 1; VK.log({ ok: 1 }); VK.addXp(VK.XP.word); }
 
   const onShelf = (g, id) => !g.hidden && (!g.base || g.id === 'shadow') && !(g.id === 'shadow' && ['colors', 'calendar'].includes(id)); // other foundation games need letters, not a category
-  const SHELVES = [['ฟังและดูภาพ', ['learn', 'listen', 'pop', 'jigsaw', 'balloon', 'memory', 'shadow']], ['อ่านและสะกด', ['quiz', 'match', 'blend', 'missing', 'spell']], ['ฝึกพูด', ['speak']]];
+  const FUN = VK.FUN = ['echo', 'shop', 'hide', 'spot', 'robot', 'beats'], SHELVES = [['ฟังแล้วจำ', FUN], ['ฟังและดูภาพ', ['learn', 'listen', 'pop', 'jigsaw', 'balloon', 'memory', 'shadow']], ['อ่านและสะกด', ['quiz', 'match', 'blend', 'missing', 'spell']], ['ฝึกพูด', ['speak']]];
   function category(id, tab) {
     const c = cats.find(x => x.id === id); if (!c) return go('#/home');
     const levels = [...new Set(c.words.map(w => bucket(w.len)))], f = filters[id] || 0, games = tab === 'games';
@@ -131,7 +131,7 @@
     const chips = el('div', { class: 'chips', role: 'group', 'aria-label': 'เลือกความยาวคำ' }, [0, ...levels].map(v => el('button', { class: 'btn chip', 'aria-pressed': String(v === f), text: v ? bucketName(v) : 'ทุกคำ', onclick: () => set(v) })));
     show('category', el('header', { class: 'world-top', style: `background-image:url(${VK.sceneOf(id)})` }, back(id === 'abc' ? '#/abc' : '#/cat/' + id), el('h1', {}, c.th, el('small', { class: 'en', lang: 'en', text: c.en })), c.cover && VK.pic(byKey[c.cover], 'world-top-pic')),
       el('nav', { class: 'tabs', 'aria-label': 'เลือกดูภาพหรือเล่นเกม' }, tabs), !(games && VK.me.grade === 'k') && chips,
-      games ? SHELVES.map(([name, ids], i) => { const gs = [...ids.map(x => all.find(g => g.id === x)).filter(Boolean), ...(i ? [] : rest)]; return gs.length && el('div', { class: 'shelf' }, el('h2', { text: name }), el('div', { class: 'games' }, gs.map(link))); })
+      games ? SHELVES.map(([name, ids], i) => { const gs = [...ids.map(x => all.find(g => g.id === x)).filter(Boolean), ...(i === 1 ? rest : [])]; return gs.length && el('div', { class: 'shelf' }, el('h2', { text: name }), el('div', { class: 'games' }, gs.map(link))); })
         : levels.filter(v => !f || v === f).map(v => { const ws = c.words.filter(w => bucket(w.len) === v); return el('section', { style: '--c:' + c.color }, el('h2', { text: bucketName(v) }), el('div', { class: 'words' }, ws.map(w => wordCard(w, c.words)))); }));
   }
 
@@ -162,7 +162,7 @@
   /** Run one game round; done(stars) when it is finished. */
   function run(g, words, pool, exit, done, extra) {
     const me = VK.me, bar = el('i'), root = el('div', { class: 'play-root' }), cleanups = [], right = new Set(), start = Date.now();
-    let alive = true, over = false, misses = 0;
+    let alive = true, over = false, misses = 0, total = words.length;
     const from = me.xp, fresh = VK.levelBar(), buddy = el('span', { class: 'buddy' }, VK.palPic(), fresh);
     const cheer = () => { fresh.to(me.xp); buddy.classList.remove('hop'); void buddy.offsetWidth; buddy.classList.add('hop'); const f = el('i', { class: 'plus', text: '+' + VK.XP.word }); buddy.append(f); setTimeout(() => f.remove(), 900); };
     show('play', el('header', { class: 'top' }, back(exit, 'ออกจากเกม'), el('div', { class: 'bar big', role: 'img', 'aria-label': 'ความคืบหน้า' }, bar), !extra?.head && el('b', { class: 'g-name', text: `${g.icon} ${g.th}` }), buddy), extra?.head, root);
@@ -170,10 +170,10 @@
     leave = () => { alive = false; cleanups.forEach(fn => { try { fn(); } catch (e) { console.error(e); } }); if (!over) VK.log({ sec: spent() }); };
     g.start(root, {
       words, pool, letters: [], family: null, ...extra, grade: DIFF[me.grade], alive: () => alive, onCleanup: fn => cleanups.push(fn),
-      progress: (n, t) => { bar.style.width = Math.min(100, n / t * 100) + '%'; },
+      progress: (n, t) => { total = Math.max(total, t || 0); bar.style.width = (t ? Math.min(100, n / t * 100) : 0) + '%'; },
       correct: w => { if (!alive || right.has(w.key)) return; right.add(w.key); VK.sfx('good'); credit(w); cheer(); },
       wrong: w => { if (!alive) return; misses++; VK.sfx('bad'); me.miss[w.key] = (me.miss[w.key] || 0) + 1; VK.log({ miss: 1 }); },
-      finish: () => { if (!alive || over) return; over = true; VK.log({ rounds: 1, sec: spent() }); const stars = misses <= words.length * .25 ? 3 : misses <= words.length * .75 ? 2 : 1; gainFrom = from; if (!extra?.quiet) VK.addXp(stars * VK.XP.star); done(stars); }
+      finish: () => { if (!alive || over) return; over = true; VK.log({ rounds: 1, sec: spent() }); const stars = misses <= total * .25 ? 3 : misses <= total * .75 ? 2 : 1; gainFrom = from; if (!extra?.quiet) VK.addXp(stars * VK.XP.star); done(stars); }
     });
   }
   VK.run = run;
@@ -191,7 +191,7 @@
   const stages = (() => {
     const out = [], left = {}; let run5 = [];
     for (const b of [3, 4, 5, 6, 7, 8, 9]) for (const c of DATA.cats) {
-      const ws = (left[c.id] || []).concat(c.words.filter(w => bucket(w.len) === b)); left[c.id] = [];
+      const ws = (left[c.id] || []).concat(c.words.filter(w => !w.add && bucket(w.len) === b)); left[c.id] = [];
       while (ws.length) {
         if (ws.length < 4 && b < 9) { left[c.id] = ws; break; }
         const part = ws.splice(0, ws.length < 8 ? (ws.length > 5 ? 4 : ws.length) : 4), prev = out.findLast(x => !x.review && x.cat === c.id);
@@ -210,6 +210,8 @@
     return out;
   })();
   VK.stages = stages; VK.makeRegions(stages);
+  // Extra chapters for words added later: only in the worlds, always open, never on the adventure path.
+  VK.bonus = DATA.cats.flatMap(c => { const ws = c.words.filter(w => w.add), out = []; for (let i = 0; i < ws.length; i += 4) out.push({ id: ws[i].key, cat: c.id, name: c.th, color: c.color, words: ws.slice(i, i + 4), pool: c.words, level: 9, bonus: true }); return out; });
   VK.gradeStart = g => ({ p34: stages.findIndex(s => s.level > 3), p56: stages.findIndex(s => s.level > 5) }[g] || 0);
   const openTo = VK.openTo = () => { const pre = VK.me.start >= 0 ? VK.me.start : VK.gradeStart(VK.me.grade); let i = stages.findIndex((s, n) => n >= pre && !VK.me.path[s.id]); return i < 0 ? stages.length : i; };
   function path(n) {
@@ -321,7 +323,7 @@
     if (!VK.me.grade) return chooseGrade(true);
     if (!VK.me.pal) return VK.choosePal(route, true);
     if (page !== 'placement' && VK.me.start < 0 && VK.me.grade !== 'k' && !stages.some(s => VK.me.path[s.id])) return VK.chooseStart();
-    ({ home, path: () => path(a), pal: VK.palPage, basics, base: () => base(a, b), free: () => free(a), stage: () => stage(a, b), placement: VK.placement, cat: () => VK.chapterList(a), book: () => category(a, b), rush: () => VK.rushPage(a, b), world: () => VK.worldPage(a), learn: () => VK.chapter(+a), abc: () => abc(a), play: () => play(a, b), stickers, settings }[page] || (() => go('#/home')))();
+    ({ home, path: () => path(a), pal: VK.palPage, basics, base: () => base(a, b), free: () => free(a), stage: () => stage(a, b), placement: VK.placement, cat: () => VK.chapterList(a), book: () => category(a, b), rush: () => VK.rushPage(a, b), world: () => VK.worldPage(a), learn: () => VK.chapter(+a), fun: () => VK.funGame(+a, b), abc: () => abc(a), play: () => play(a, b), stickers, settings }[page] || (() => go('#/home')))();
   }
   let offline = location.protocol === 'file:' ? 'เปิดจากไฟล์ในเครื่องอยู่แล้ว ไม่ต้องใช้อินเทอร์เน็ต' : 'ยังไม่ได้บันทึกลงเครื่อง';
   const setOffline = t => { offline = t; const n = document.getElementById('offline'); if (n) VK.put(n, t); };
