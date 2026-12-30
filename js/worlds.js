@@ -76,7 +76,7 @@
     // Read & spell goes straight on to Pop Quiz.
     const read = n => VK.run(game('readspell'), words, s.pool, exit, () => { keep(READ_AT + words.length); ready(true); }, { lesson: true, quiet: true, head: stepper(0, READ), from: n, onWord: k => keep(READ_AT + k) });
     const review = () => play(1, words, {}, () => { keep(words.length + 1); ready(); });
-    const ready = r => card(2, 'พร้อมแล้ว ไปเล่น Pop Quiz!', `มีหัวใจ ${HEARTS} ดวง ถ้ายังเหลือหัวใจ จะผ่านไปบทต่อไป`, 'เล่น Pop Quiz', quiz, r === true && el('button', { class: 'btn', onclick: review }, VK.ico('match'), 'ทบทวนก่อน'));
+    const ready = r => card(2, 'พร้อมแล้ว ไปเล่น Pop Quiz!', `ตอบก่อนเวลาหมด มีหัวใจ ${HEARTS} ดวง ถ้ายังเหลือหัวใจ จะผ่านไปบทต่อไป`, 'เล่น Pop Quiz', quiz, r === true && el('button', { class: 'btn', onclick: review }, VK.ico('match'), 'ทบทวนก่อน'));
     function quiz() {
       // The new words plus up to three from chapters already passed in this category.
       const old = VK.sample(list.slice(0, k).filter(passed).flatMap(j => at(j).words), 3), ws = VK.shuffle([...words, ...old]); let hearts = HEARTS; const missed = [];

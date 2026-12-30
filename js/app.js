@@ -354,11 +354,14 @@
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     const had = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').then(reg => {
-      const offer = w => w && w.addEventListener('statechange', () => { if (w.state === 'installed' && had) document.body.append(el('button', { class: 'btn yes toast', text: 'มีเวอร์ชันใหม่ แตะเพื่ออัปเดต', onclick: () => w.postMessage('update') })); });
-      reg.addEventListener('updatefound', () => offer(reg.installing));
+      let last = Date.now(); // a tablet keeps the game open for days: look for a new edition when it comes back to the screen
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 6e5) { last = Date.now(); reg.update().catch(() => {}); } });
       navigator.serviceWorker.ready.then(x => x.active && x.active.postMessage('fill'));
     }).catch(() => { /* still works online */ });
     navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.total) setOffline(e.data.done >= e.data.total ? '{check} บันทึกครบแล้ว เล่นได้แม้ไม่มีอินเทอร์เน็ต' : `กำลังบันทึกลงเครื่อง ${Math.floor(e.data.done / e.data.total * 100)}%`); });
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) location.reload(); });
+    // a new edition starts by itself, but never in the middle of a game or lesson: then at the next menu page
+    const menu = () => /^#?\/?(home|lessons|games|test|path|pal|book|world|stickers|settings|cat)?(\/[^/]*)?$/.test(location.hash); let fresh = false;
+    const renew = () => { if (fresh && menu()) { fresh = false; location.reload(); } };
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { fresh = true; renew(); } }); addEventListener('hashchange', renew);
   }
 })();

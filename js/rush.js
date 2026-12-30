@@ -53,6 +53,6 @@
     }, { quiet: true, rush: { seconds, need, options, ask }, onRush: x => { r = x; } });
   }
   function calm(t, lv, words) {
-    VK.run(VK.games.find(g => g.id === 'pop'), words, poolOf(t), '#/test', stars => { VK.me.stars += stars; VK.save(); VK.result(stars, words, el('button', { class: 'btn yes', onclick: () => play(t, lv) }, VK.ico('rush'), 'พร้อมแล้ว ทดสอบอีกครั้ง'), el('a', { class: 'btn', href: '#/test', text: 'เลือกเรื่องอื่น' })); });
+    VK.run(VK.games.find(g => g.id === 'pop'), words, poolOf(t), '#/test', stars => { VK.me.stars += stars; VK.save(); VK.result(stars, words, el('button', { class: 'btn yes', onclick: () => play(t, lv) }, VK.ico('rush'), 'พร้อมแล้ว ทดสอบอีกครั้ง'), el('a', { class: 'btn', href: '#/test', text: 'เลือกเรื่องอื่น' })); }, { calm: true });
   }
 })();
