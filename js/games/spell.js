@@ -72,13 +72,15 @@
           if (tile.disabled) clear(filled.indexOf(tile));
           put(tile, i);
         }
+        const twin = i => VK.spellParts(slots.map(s => s.textContent || ' ').join('')).some(p => p.text.length > 1 && p.i === i - 1); // b, e, e is read "B, E, double E"
         function put(tile, i = filled.indexOf(null)) {
           if (locked || !tile || tile.disabled || i < 0 || !ctx.alive()) return;
           filled[i] = tile;
           tile.disabled = true;
           slots[i].disabled = false;
           slots[i].textContent = tile.textContent;
-          if (filled.includes(null)) return ctx.letterNames ? VK.sayLetter(tile.textContent) : VK.sfx('tap');
+          const c = tile.textContent;
+          if (filled.includes(null)) return ctx.letterNames ? VK.sayLetter(twin(i) ? c + c : c) : VK.sfx('tap');
           locked = true;
           const bad = [];
           slots.forEach((s, j) => {
@@ -97,7 +99,7 @@
           }
           ctx.correct(word);
           ctx.progress(++index, ctx.words.length);
-          const speech = VK.speak(word.w, { th: word });
+          const said = twin(i) ? tile.textContent + tile.textContent : tile.textContent, speech = ctx.letterNames ? VK.sayLetter(said).then(ok => ok && ctx.alive() && VK.speak(word.w, { th: word })) : VK.speak(word.w, { th: word });
           timer = setTimeout(async () => {
             if (!ctx.alive()) return;
             await speech;

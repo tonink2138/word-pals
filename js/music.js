@@ -1,7 +1,7 @@
 /* The home page's quiet piano, and the soft click of every button. */
 (function () {
   'use strict';
-  const HOME = /^(#\/(home)?)?$/, LOUD = .3, QUIET = .05, FILE = 'audio/bgm/home.m4a';
+  const HOME = /^(#\/((home|lessons|games|test)(\/\w+)?)?)?$/, LOUD = .3, QUIET = .05, FILE = 'audio/bgm/home.m4a';
   let gain, node, loading, touched = false, timer;
   const want = () => touched && VK.device.music !== false && HOME.test(location.hash) && !document.hidden;
   async function start() {

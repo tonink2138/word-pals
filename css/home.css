@@ -46,7 +46,7 @@ a.speed{box-shadow:0 4px 0 var(--ink)}a.speed:active{transform:translateY(4px);b
 .play:has(.rush-game)::before{content:"";position:fixed;inset:0;z-index:-1;background:url(../adv/world-rush.webp) 50% 40%/cover}
 .play:has(.rush-game) .top>.bar{visibility:hidden}.play:has(.rush-game) .top>.g-name,.play:has(.rush-game) .buddy{background:#fffaf0;border:var(--line);border-radius:18px;padding:2px 12px}
 .rush-top{background:#fffaf0;border:var(--line);border-radius:22px;padding:14px 14px 8px;box-shadow:0 4px 0 var(--ink)}.rush-game .rush-top>.ico{width:46px;height:46px}
-.rush-track{position:relative;flex:1;display:flex;min-width:0}.rush-pal{position:absolute;bottom:4px;left:100%;width:46px;height:46px;translate:-60% 0;pointer-events:none}
+.rush-track{position:relative;flex:1;display:flex;min-width:0}.rush-runner{position:absolute;inset:0;pointer-events:none;will-change:transform}.rush-pal{position:absolute;bottom:4px;left:100%;width:46px;height:46px;translate:-60% 0}
 .rush-game .rush-count strong{font-size:min(30svh,11rem)}
 @media(min-width:700px) and (min-height:600px){.rush-grid{width:min(100%,88svh,860px);gap:14px}.rush-grid:is([data-n="2"],[data-n="4"]){width:min(100%,62svh,640px)}.rush-game .rush-prompt{font-size:clamp(30px,5svh,48px);padding:8px 28px}.rush-dots i{width:20px}.rush-text .rush-card{font-size:1.9rem}}
 @media(max-width:640px){.rush-top{flex-wrap:wrap}.rush-dots{flex:0 0 100%;max-width:none;gap:6px}.rush-dots i{width:16px}}
@@ -81,3 +81,40 @@ a.speed{box-shadow:0 4px 0 var(--ink)}a.speed:active{transform:translateY(4px);b
 .music{position:relative}.music[aria-pressed=false] .ico{filter:grayscale(1);opacity:.45}.music[aria-pressed=false]::after{content:'';position:absolute;left:9px;right:9px;top:50%;height:5px;margin-top:-2.5px;border-radius:3px;background:var(--ink);transform:rotate(-45deg)}
 @media(max-width:640px){.home .top .btn.round{width:46px;min-width:46px;height:46px;padding:0}.home .top{gap:6px}}
 @media(max-width:480px){.home .pal-chip .lv-bar{display:none!important}.home .pal-chip .lv{grid-template-columns:auto;text-align:center}}@media(max-width:360px){.home .pal-chip .lv{display:none}.home .pal-chip{justify-content:center}}
+
+/* ---------- start page: lessons, games, test ---------- */
+.start-page{min-height:100dvh}
+.trio{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;min-height:300px;max-height:620px}
+.part{display:flex;flex-direction:column;overflow:hidden;border:var(--line);border-radius:30px;box-shadow:0 7px 0 var(--ink);text-align:center;transition:transform .1s}.part:active{transform:translateY(7px);box-shadow:none}
+.part.lessons{background:#ffe38a}.part.games{background:#b9ecc4}.part.test{background:#ffc3b8}
+.part-art{flex:1;min-height:0;position:relative;display:flex;align-items:flex-end;justify-content:center;padding:10px 6px;background:center/cover;border-bottom:var(--line)}
+.part-art .pic{width:36%;max-width:130px;margin:0 -2%}.part-art .pic:nth-child(2){width:48%;max-width:172px;position:relative;z-index:1}
+.part-text{display:block;padding:10px 8px 14px}.part-text b{display:block;font-size:2rem;line-height:1.25}.part-text small{display:block;font-size:1.05rem;line-height:1.35}
+.resume{display:flex;align-items:center;gap:14px;padding:8px 14px;background:#fffaf0;border:var(--line);border-radius:26px;box-shadow:0 5px 0 var(--ink);transition:transform .1s}.resume:active{transform:translateY(5px);box-shadow:none}
+.resume>.pic{width:76px;height:76px;flex:none}.resume>span:not(.btn){flex:1;min-width:0}.resume small{display:block;line-height:1.3}.resume b{display:block;font-size:1.3rem;line-height:1.3}.resume .btn{flex:none;box-shadow:none}
+.parts .tabs{flex:1;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.parts .tab{white-space:nowrap}
+.mode.sticker{background:#e3d0ff}
+/* games: words first, then the game */
+.cat-chips{position:relative;display:flex;gap:10px;overflow-x:auto;padding:4px 4px 10px;margin:0 -4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.cat-chip{flex:none;display:grid;justify-items:center;align-content:center;gap:2px;width:104px;padding:6px 4px;background:#fff;border:var(--line);border-radius:20px;font-weight:700;font-size:.92rem;line-height:1.25;text-align:center}.cat-chip .pic,.cat-chip .ico,.chip-abc{width:58px;height:58px}.chip-abc{display:grid;place-items:center;font-size:2.1rem}
+.cat-chip[aria-current]{background:var(--sun);box-shadow:0 4px 0 var(--ink)}
+.games-page .game{padding:12px 6px}
+/* test */
+.speed-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.speed-pick{min-height:72px;font-size:1.25rem;gap:10px}.speed-pick .pic{width:56px;height:56px}.speed-pick[aria-pressed=true]{background:var(--sun);transform:translateY(4px);box-shadow:none}
+.test-rule{text-align:center;font-weight:700}.test-rule .ico{width:30px;height:30px}
+.world-n.go{background:var(--sun);font-weight:700;padding:1px 18px;font-size:1rem;justify-content:center}.test-page .world-n .ico{width:26px;height:26px}
+@media(min-width:700px){.test-page .worlds{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ph-tile.pair{min-width:64px;letter-spacing:.06em}.say-full .key.pair{flex:1.8 1 0;max-width:86px}
+/* a piece in the hand moves as a finished picture, without shadows that have to be drawn again at every step */
+.jigsaw .jigsaw-piece.jigsaw-fly{filter:none;will-change:transform}
+@media(max-width:640px){
+  .trio{grid-template-columns:minmax(0,1fr);gap:12px;min-height:0;max-height:none}.part{flex-direction:row;min-height:118px;border-radius:26px}.part-art{flex:0 0 46%;border-bottom:0;border-right:var(--line);padding:6px 4px}.part-text{flex:1;align-self:center;padding:8px}.part-text b{font-size:1.65rem}.part-text small{font-size:.95rem}
+  .resume{gap:10px;padding:8px 10px}.resume>.pic{width:58px;height:58px}.resume b{font-size:1.1rem}.resume .btn{min-height:54px;padding:6px 16px;font-size:1.1rem}.resume .btn .ico{width:30px;height:30px}
+  .parts{gap:8px}.parts .tabs{gap:6px}.parts .tab{min-height:50px;font-size:1.02rem;padding:2px 4px;gap:2px}.parts .tab .ico{width:26px;height:26px}.parts .btn.round{width:48px;min-width:48px;height:48px}
+  .cat-chip{width:86px;font-size:.84rem}.cat-chip .pic,.cat-chip .ico,.chip-abc{width:46px;height:46px}
+  .speed-row{gap:8px}.speed-pick{flex-direction:column;gap:0;min-height:82px;font-size:1.05rem;padding:4px}.speed-pick .pic{width:46px;height:46px}
+  .test-page .worlds{grid-template-columns:1fr 1fr}.test-page .test-all{grid-column:1/-1}
+}
+@media(max-width:360px){.parts .tab .ico{display:none}}
+@media(max-height:500px) and (orientation:landscape){.trio{min-height:170px}.part-art .pic{max-width:78px}.part-art .pic:nth-child(2){max-width:100px}.part-text{padding:4px}.part-text b{font-size:1.4rem}.part-text small{font-size:.88rem}.resume{padding:4px 12px}.resume>.pic{width:48px;height:48px}.start-page{gap:10px}}
+@media(min-width:641px){.games-page .shelf .games{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(min-width:900px){.games-page .shelf .games{grid-template-columns:repeat(6,minmax(0,1fr))}}

@@ -37,8 +37,8 @@
   }));
 
   VK.worldPage = function (n) {
-    const w = VK.WORLDS[+n]; if (!w) return VK.go('#/home');
-    VK.show('world-page', el('header', { class: 'world-top', style: `background-image:url(${w.bg})` }, VK.back('#/home'), el('h1', {}, w.th, el('small', { class: 'en', lang: 'en', text: w.en }))),
+    const w = VK.WORLDS[+n]; if (!w) return VK.go('#/lessons');
+    VK.show('world-page', el('header', { class: 'world-top', style: `background-image:url(${w.bg})` }, VK.back('#/lessons'), el('h1', {}, w.th, el('small', { class: 'en', lang: 'en', text: w.en }))),
       el('div', { class: 'cats' }, w.cats.map(id => {
         if (id === 'abc') return el('a', { class: 'cat', href: '#/abc', style: '--c:#ffd34d' }, el('span', { class: 'abc-cover en', lang: 'en', text: 'Aa' }), el('b', { text: 'ตัวอักษร' }), el('span', { class: 'en', lang: 'en', text: 'A - Z' }));
         const c = cat(id), all = mainOf(id).length, ok = doneIn(id);
@@ -57,7 +57,7 @@
           el('span', { class: 'ch-head' }, el('b', { text: nameOf(list, k) }), n ? stars(n) : open ? el('span', { class: 'ch-go', text: VK.me.half[s.id] ? 'เล่นต่อ' : 'เริ่ม' }) : VK.ico('lock')),
           el('span', { class: 'ch-words' }, s.words.map(x => el('span', {}, VK.pic(x), el('small', { class: 'en', lang: 'en', text: x.w })))));
       })),
-      el('div', { class: 'row' }, el('a', { class: 'btn', href: '#/book/' + id }, VK.ico('learn'), 'สมุดภาพ'), el('a', { class: 'btn', href: '#/book/' + id + '/games' }, VK.ico('play'), 'เกมอื่นในหมวดนี้'), el('a', { class: 'btn', href: '#/rush' }, VK.ico('rush'), 'ท้าเวลา')));
+      el('div', { class: 'row' }, el('a', { class: 'btn', href: '#/book/' + id }, VK.ico('learn'), 'สมุดภาพ'), el('a', { class: 'btn', href: '#/games/' + id }, VK.ico('play'), 'เกมในหมวดนี้'), el('a', { class: 'btn', href: `#/test/${w}/0` }, VK.ico('rush'), 'ทดสอบ')));
     const cur = document.querySelector('.ch.now'); if (cur && list.indexOf(next) > 2) cur.scrollIntoView({ block: 'center' });
   };
 

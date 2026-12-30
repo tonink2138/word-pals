@@ -3,7 +3,7 @@
   'use strict';
   const { el } = VK;
   VK.registerGame({
-    id: 'rush', en: 'Beat the Clock', th: 'ท้าเวลา', icon: '{rush}', desc: 'ฟังคำ แล้วแตะภาพให้ทันเวลา', hidden: true,
+    id: 'rush', en: 'Beat the Clock', th: 'Pop Quiz จับเวลา', icon: '{rush}', desc: 'ฟังคำ แล้วแตะภาพให้ทันเวลา', hidden: true,
     start(root, ctx) {
       const { seconds, need, options, ask } = ctx.rush, total = ctx.words.length, missed = [];
       const game = el('div', { class: 'rush-game' });
@@ -13,7 +13,7 @@
         'aria-valuemin': '0', 'aria-valuemax': String(seconds), 'aria-valuenow': String(seconds) }, fill);
       const number = el('strong', { class: 'rush-number', text: String(seconds) });
       const dots = el('div', { class: 'rush-dots', role: 'img' }, ...Array.from({ length: need }, () => el('i')));
-      const runner = VK.palPic('rush-pal'); // the child's companion runs along with the time
+      const runner = el('span', { class: 'rush-runner' }, VK.palPic('rush-pal')); // the child's companion runs along with the time
       const top = el('div', { class: 'rush-top' }, VK.ico('rush'), el('div', { class: 'rush-track' }, bar, runner), number, dots);
       const prompt = el('button', { class: 'btn rush-prompt' }), grid = el('div', { class: 'rush-grid' });
       const english = w => el('span', { class: 'en', lang: 'en', text: w.w });
@@ -115,7 +115,7 @@
         }
         remaining = Math.max(0, remaining - dt);
         const fraction = remaining / (seconds * 1000), left = String(Math.ceil(remaining / 1000));
-        fill.style.transform = `scaleX(${fraction})`; runner.style.left = fraction * 100 + '%';
+        fill.style.transform = `scaleX(${fraction})`; runner.style.transform = `translateX(${(fraction - 1) * 100}%)`;
         fill.classList.toggle('rush-low', fraction <= .2);
         if (number.textContent !== left) number.textContent = left;
         if (now - announced >= 1000 && bar.getAttribute('aria-valuenow') !== left) {

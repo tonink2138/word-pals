@@ -137,8 +137,9 @@
   function playClip(file, rate) { // resolves true when played or stopped, false when the file cannot play
     if (window.VK_DEVICE_VOICE && VK_DEVICE_VOICE.test(file)) return Promise.resolve(false); // online edition: these parts are read by the device's own voice
     return new Promise(resolve => {
-      const end = ok => { if (stopClip !== end) return; stopClip = null; clearTimeout(guard); player.onended = player.onerror = null; resolve(ok); };
+      const end = ok => { if (stopClip !== end) return; stopClip = null; clearTimeout(guard); clearTimeout(slow); player.onended = player.onerror = null; resolve(ok); };
       const guard = setTimeout(() => { player.pause(); end(true); }, 12000);
+      const slow = setTimeout(() => { if (stopClip === end && !player.currentTime) { player.pause(); end(false); } }, 4000); // a clip that never starts must not hold the game up
       stopClip = end; player.onended = () => end(true); player.onerror = () => end(false);
       player.src = 'audio/' + file + '.m4a'; player.preservesPitch = true; player.defaultPlaybackRate = player.playbackRate = rate || 1;
       player.play().catch(e => { if (e.name !== 'AbortError') end(e.name === 'NotAllowedError'); });
@@ -197,7 +198,9 @@
   };
   VK.sayThai = w => sequence([thPart(w)]);
   VK.sayThaiSentence = w => sequence([{ file: 'exth/' + fileOf(w), text: w.exTh, lang: 'th' }]);
-  VK.sayLetter = l => sequence([{ file: 'abc/' + l.toLowerCase(), text: l }]);
+  const letterPart = l => ({ file: 'abc/' + l.toLowerCase(), text: l.length > 1 ? 'double ' + l[0].toUpperCase() : l });
+  /** Name of a letter; 'ee' is read "double E". */
+  VK.sayLetter = l => sequence([letterPart(l)]);
   // Spoken instructions for children who cannot read yet; `then` = a word to say right after.
   const HOW = { match: 'ฟังคำศัพท์ แล้วลากเส้นไปหาภาพที่ถูกต้อง', choose: 'ฟังคำศัพท์ แล้วแตะภาพที่ใช่', beats: 'ฟังคำศัพท์ ตีกลองตามจำนวนพยางค์ที่ได้ยิน แล้วแตะปุ่มสีเหลืองนะคะ', echo: 'ตั้งใจฟัง แล้วแตะภาพตามลำดับที่ได้ยิน',
     shop: 'ฟังว่าลูกค้าอยากได้อะไร หยิบของใส่ตะกร้าให้ครบ แล้วแตะปุ่มสีเหลืองนะคะ', hide: 'จำไว้นะคะ ว่าภาพไหนอยู่หลังประตูบานไหน', hide2: 'ฟังคำศัพท์ แล้วเปิดประตูให้ถูกบาน', spot: 'ฟังประโยค แล้วแตะภาพของคำที่ได้ยิน', robot: 'ฟังหุ่นยนต์พูด แล้วช่วยดูว่า พูดตรงกับภาพไหม' };
@@ -220,8 +223,10 @@
     if (!noWord) { parts.push({ file: 'en/' + w.w, text: w.w, on: () => onUnit && onUnit(-1), gap: th && VK.device.thai ? 180 : 0 }); if (th && VK.device.thai) parts.push(thPart(w)); }
     return sequence(parts);
   };
-  /** Spell a word aloud with letter names: c - a - t. on(i) highlights a letter, on(null) at the end. */
-  VK.saySpell = (w, on) => sequence([...w.w].map((c, i) => ({ file: 'abc/' + c.toLowerCase(), text: c, gap: 280, on: () => on && on(i) }))).then(ok => { if (ok && on) on(null); return ok; });
+  /** The letters of a word as they are read when spelling: bee -> [{i:0, text:'b'}, {i:1, text:'ee'}]. The same letter twice is one part, "double E". */
+  VK.spellParts = text => { const out = []; for (let i = 0; i < text.length; i++) { const two = text[i + 1] && text[i].toLowerCase() === text[i + 1].toLowerCase(); out.push({ i, text: two ? text.slice(i, i + 2) : text[i] }); if (two) i++; } return out; };
+  /** Spell a word aloud with letter names: c - a - t, b - double e. on(i, n) highlights n letters from i on, on(null) at the end. */
+  VK.saySpell = (w, on) => sequence(VK.spellParts(w.w).map(p => ({ ...letterPart(p.text), gap: 280, on: () => on && on(p.i, p.text.length) }))).then(ok => { if (ok && on) on(null); return ok; });
   // Foundations: letters, first sounds, word families.
   VK.LETTER_SOUND = { a: 'ae', b: 'b', c: 'k', d: 'd', e: 'eh', f: 'f', g: 'g', h: 'hh', i: 'ih', j: 'jh', k: 'k', l: 'l', m: 'm', n: 'n', o: 'aa', p: 'p', q: 'k+w', r: 'r', s: 's', t: 't', u: 'ah', v: 'v', w: 'w', x: 'k+s', y: 'y', z: 'z', sh: 'sh', ch: 'ch', th: 'th', wh: 'w', ck: 'k', ng: 'ng', ee: 'iy', oo: 'uw', ai: 'ey', oa: 'ow', ar: 'ar', or: 'or' };
   /** Say the sound of a letter or letter team ('s', 'sh'). */
@@ -341,10 +346,11 @@
     const next = el('button', { class: 'btn', text: 'ไปต่อ', onclick: () => done(passed) });
     const mic = el('button', { class: 'mic', 'aria-label': 'กดแล้วพูดคำว่า ' + word.w, onclick: go }, el('span', { text: '{mic}' }));
     const phon = VK.phonicsRow(word);
-    const letters = [...word.w].map(c => el('span', { text: c })), light = i => [letters, keys].forEach(row => row.forEach((x, j) => x.classList.toggle('on', j === i)));
+    const letters = [...word.w].map(c => el('span', { text: c })), spelt = VK.spellParts(word.w);
+    const light = (i, n = 1) => { letters.forEach((x, j) => x.classList.toggle('on', i !== null && j >= i && j < i + n)); keys.forEach((x, k) => x.classList.toggle('on', spelt[k].i === i)); };
     // full = the lesson card: hear it, spell it, then the word with its Thai meaning. Plays through once, then each button repeats its part.
-    // Each letter tile says its name.
-    const keys = full ? [...word.w].map((c, i) => el('button', { class: 'ph-tile key en', lang: 'en', 'aria-label': 'ตัวอักษร ' + c, text: c, onclick: () => { if (busy) return; calm(); if (!tries) msg.textContent = TURN; light(i); VK.sayLetter(c).then(ok => ok && light(null)); } })) : [];
+    // Each letter tile says its name; a double letter is one tile.
+    const keys = full ? spelt.map(({ i, text: c }) => el('button', { class: 'ph-tile key en' + (c.length > 1 ? ' pair' : ''), lang: 'en', 'aria-label': 'ตัวอักษร ' + c, text: c, onclick: () => { if (busy) return; calm(); if (!tries) msg.textContent = TURN; light(i, c.length); VK.sayLetter(c).then(ok => ok && light(null)); } })) : [];
     const spellRow = el('div', { class: 'ph-row' + (keys.length > 7 ? ' many' : '') }, keys);
     const parts = [['sound', 'ฟังคำ', () => VK.speak(word.w)], ['spell', 'สะกด', () => VK.saySpell(word, light)], ['learn', 'ความหมาย', () => VK.speak(word.w, { th: word })]];
     const tabs = parts.map(([ico, t, play]) => el('button', { class: 'btn say-tab', onclick: () => { if (!busy) part(tabs.indexOf(tabs.find(x => x._play === play))); } }, VK.ico(ico), t)); tabs.forEach((t, i) => { t._play = parts[i][2]; });

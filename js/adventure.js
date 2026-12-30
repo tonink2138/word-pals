@@ -151,7 +151,7 @@
     });
     const canSkip = r.to > at && !me.path[VK.stages[r.to].id];
     const tabs = el('nav', { class: 'lands', 'aria-label': 'ดินแดน' }, VK.REGIONS.map((x, k) => { const open = VK.landOpen(k, at); return el(open ? 'a' : 'span', { class: 'land' + (open ? '' : ' off'), href: open ? '#/path/' + k : null, 'aria-current': k === n ? 'page' : null, style: `background-image:url(${VK.sceneUrl(k)})` }, open ? null : VK.ico('lock'), el('b', { text: x.th })); }));
-    VK.show('path', el('header', { class: 'top' }, VK.back('#/home'), el('h1', {}, r.th, el('small', {}, el('span', { class: 'en', lang: 'en', text: r.en }), ` ผ่านแล้ว ${done} จาก ${list.length} ด่าน`)), VK.levelBar()), tabs, canSkip && el('div', { class: 'skip-row' }, el('span', { text: 'ด่านง่ายไปไหม?' }), el('a', { class: 'btn', href: `#/stage/${r.to}/skip`, text: 'ท้าบอสข้ามดินแดน' }), el('a', { class: 'btn', href: '#/placement', text: 'ทดสอบหาจุดเริ่ม' })), map);
+    VK.show('path', el('header', { class: 'top' }, VK.back('#/lessons'), el('h1', {}, r.th, el('small', {}, el('span', { class: 'en', lang: 'en', text: r.en }), ` ผ่านแล้ว ${done} จาก ${list.length} ด่าน`)), VK.levelBar()), tabs, canSkip && el('div', { class: 'skip-row' }, el('span', { text: 'ด่านง่ายไปไหม?' }), el('a', { class: 'btn', href: `#/stage/${r.to}/skip`, text: 'ท้าบอสข้ามดินแดน' }), el('a', { class: 'btn', href: '#/placement', text: 'ทดสอบหาจุดเริ่ม' })), map);
     const cur = map.querySelector('.node.now'); if (cur) cur.scrollIntoView({ block: 'center' }); const tab = tabs.querySelector('[aria-current]'); if (tab) tabs.scrollLeft = tab.offsetLeft - tabs.offsetLeft - 40;
   };
 })();

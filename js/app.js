@@ -12,7 +12,7 @@
   const filters = {}; // category id -> chosen length bucket (0 = all)
   let leave = null;   // cleanup for the current screen
 
-  const go = h => { location.hash = h; };
+  const go = h => { location.hash = h; }, moved = h => location.replace(h); // moved = an old address, not kept for the back button
   const back = (to, label) => el('a', { class: 'btn round', href: to, 'aria-label': label || 'กลับ' }, '{back}');
   function show(cls, ...kids) {
     if (leave) { const f = leave; leave = null; f(); }
@@ -71,28 +71,41 @@
 
   // ---------- home ----------
   const mastered = words => words.filter(VK.isMastered).length;
+  /** The three parts of the program, always in the same order. */
+  const PARTS = [['lessons', 'บทเรียน', 'learn', 'ฟัง พูด อ่าน สะกดคำ', 'adv/world-school.webp', ['animals/cat', 'fruit/apple', 'school/book']], ['games', 'เกม', 'play', 'เล่นสนุก ฝึกฟังและจำ', 'adv/world-play.webp', ['toys/robot', 'toys/ball', 'toys/kite']], ['test', 'ทดสอบ', 'rush', 'Pop Quiz จับเวลา', 'adv/world-rush.webp', ['animals/turtle', 'animals/rabbit', 'transport/rocket']]];
+  /** Top of a main page: back to the start page, and one tap to the two other parts. */
+  const partsBar = VK.partsBar = now => el('header', { class: 'top parts' }, back('#/home', 'หน้าหลัก'), el('nav', { class: 'tabs', 'aria-label': 'เมนูหลัก' }, PARTS.map(([id, th, ico]) => el('a', { class: 'btn tab', href: '#/' + id, 'aria-current': id === now ? 'page' : null }, VK.ico(ico), th))));
+  function resume() { // what the big "go on" button starts: the foundations in kindergarten, otherwise the next lesson on the path
+    const ns = nextStep(), to = openTo();
+    if (VK.me.grade === 'k' && ns) return { href: `#/base/${ns[0]}/${ns[1]}`, name: lessons[ns[0]].name, pic: lessons[ns[0]].pic };
+    const st = stages[Math.min(to, stages.length - 1)]; return { href: to < stages.length ? `#/stage/${to}/go` : '#/path', name: st.boss != null ? 'ท้า' + st.name : st.name, pic: st.words[0] };
+  }
   function home() {
+    const me = VK.me, on = resume(), pal = VK.palOf(), palCard = el('a', { class: 'pal-chip', href: '#/pal', style: '--c:' + pal.color, 'aria-label': `คู่หู ${pal.th}` }, VK.palPic(), VK.levelBar());
+    show('home start-page',
+      el('header', { class: 'top' },
+        el('button', { class: 'who', onclick: logout, 'aria-label': 'เปลี่ยนผู้เล่น' }, VK.pic(byKey[me.avatar] || byKey['animals/cat']), el('span', {}, el('b', { text: me.id === 'guest' ? 'ผู้เล่นทั่วไป' : me.name }), el('small', { text: 'เปลี่ยนผู้เล่น' }))),
+        palCard, el('a', { class: 'btn', href: '#/stickers', 'aria-label': `สมุดสติกเกอร์ มี ${me.stars} ดาว` }, '{star} ', String(me.stars)), VK.musicButton(), el('a', { class: 'btn round', href: '#/settings', 'aria-label': 'ตั้งค่า' }, '{settings}')),
+      el('nav', { class: 'trio', 'aria-label': 'เมนูหลัก' }, PARTS.map(([id, th, , note, bg, pics]) => el('a', { class: 'part ' + id, href: '#/' + id }, el('span', { class: 'part-art', 'aria-hidden': 'true', style: `background-image:url(${bg})` }, pics.map(k => byKey[k] && VK.pic(byKey[k]))), el('span', { class: 'part-text' }, el('b', { text: th }), el('small', { text: note }))))),
+      el('a', { class: 'resume', href: on.href }, VK.pic(on.pic), el('span', {}, el('small', { text: me.stars ? 'เรียนต่อจากครั้งก่อน' : 'เริ่มบทแรก' }), el('b', { text: on.name })), el('span', { class: 'btn yes big' }, VK.ico('next'), me.stars ? 'เล่นต่อ' : 'เริ่ม')));
+  }
+  function lessonsPage() {
     const me = VK.me, found = el('div', { class: 'words' }), grid = VK.worldCards();
     const search = el('input', { type: 'search', placeholder: 'ค้นหาคำ เช่น cat หรือ แมว', 'aria-label': 'ค้นหาคำศัพท์', autocomplete: 'off', oninput: () => {
       const q = search.value.trim().toLowerCase(); grid.hidden = heroes.hidden = pick.hidden = !!q;
       const hit = q ? Object.values(byKey).filter(w => w.w.toLowerCase().includes(q) || w.th.includes(q)).sort((a, b) => (a.w.toLowerCase().indexOf(q) + 99) % 99 - (b.w.toLowerCase().indexOf(q) + 99) % 99 || a.len - b.len).slice(0, 24) : [];
       found.replaceChildren(...hit.map(w => wordCard(w, hit)), ...(q && !hit.length ? [el('p', { text: 'ไม่พบคำนี้' })] : []));
     } });
-    const to = openTo(), at = Math.min(to, stages.length - 1), st = stages[at], land = VK.regionOf(at), pal = VK.palOf(), fresh = !stages.some(x => me.path[x.id]);
+    const to = openTo(), at = Math.min(to, stages.length - 1), st = stages[at], land = VK.regionOf(at), fresh = !stages.some(x => me.path[x.id]);
     // One tap on the scene starts (or continues) the next lesson.
     const hero = el('section', { class: 'hero adventure', style: `background-image:url(${VK.sceneUrl(land)})` },
       el('span', { class: 'hero-label' }, el('b', { text: `ด่าน ${at - VK.REGIONS[land].from + 1}: ${st.name}` }), el('span', { text: me.id === 'guest' ? VK.REGIONS[land].th : `ไปผจญภัยกัน ${me.name}` })),
       el('span', { class: 'hero-words', 'aria-hidden': 'true' }, st.boss != null ? el('img', { class: 'hero-boss', src: VK.bossUrl(land, false), alt: '' }) : st.words.slice(0, 4).map(w => VK.pic(w))),
       VK.palPic('hero-pal'), el('span', { class: 'hero-go' }, el('a', { class: 'btn', href: '#/path', text: '{map} แผนที่' }), el('a', { class: 'btn yes big hero-play', href: to < stages.length ? `#/stage/${at}/go` : '#/path' }, VK.ico('play'), fresh ? 'เริ่มเล่น' : 'เล่นต่อ')));
     const mode = (cls, href, pic, title, note) => el('a', { class: 'mode ' + cls, href }, pic, el('span', {}, el('b', { text: title }), el('small', { text: note })));
-    const ns = nextStep(), won = Object.keys(me.path).filter(k => k.startsWith('r-')).length;
-    const heroes = el('div', { class: 'heroes' }, hero, el('div', { class: 'modes' }, mode('rush', '#/rush', VK.ico('rush'), 'ท้าเวลา', won ? `ผ่านแล้ว ${won} จาก 27 สนาม` : 'ตอบให้ทันก่อนหมดเวลา'), mode('base', '#/basics', VK.pic(lessons[ns ? ns[0] : 0].pic), 'โลกพื้นฐาน', ns ? `บทที่ ${ns[0] + 1}: ${lessons[ns[0]].name}` : 'เล่นครบทุกบทแล้ว!')));
-    const palCard = el('a', { class: 'pal-chip', href: '#/pal', style: '--c:' + pal.color, 'aria-label': `คู่หู ${pal.th}` }, VK.palPic(), VK.levelBar()), pick = el('h2', { class: 'pick', text: 'เลือกหมวดคำศัพท์' });
-    show('home',
-      el('header', { class: 'top' },
-        el('button', { class: 'who', onclick: logout, 'aria-label': 'เปลี่ยนผู้เล่น' }, VK.pic(byKey[me.avatar] || byKey['animals/cat']), el('span', {}, el('b', { text: me.id === 'guest' ? 'ผู้เล่นทั่วไป' : me.name }), el('small', { text: 'เปลี่ยนผู้เล่น' }))),
-        palCard, el('a', { class: 'btn', href: '#/stickers', 'aria-label': `สมุดสติกเกอร์ มี ${me.stars} ดาว` }, '{star} ', String(me.stars)), VK.musicButton(), el('a', { class: 'btn round', href: '#/settings', 'aria-label': 'ตั้งค่า' }, '{settings}')),
-      heroes, pick, grid, el('label', { class: 'search' }, search), found);
+    const ns = nextStep(), base = mode('base', '#/basics', VK.pic(lessons[ns ? ns[0] : 0].pic), 'พื้นฐาน A-Z', ns ? `บทที่ ${ns[0] + 1}: ${lessons[ns[0]].name}` : 'เล่นครบทุกบทแล้ว!'), book = mode('sticker', '#/stickers', VK.ico('star'), 'สมุดสติกเกอร์', `ได้แล้ว ${Object.values(byKey).filter(VK.isMastered).length} ใบ`);
+    const heroes = el('div', { class: 'heroes' }, me.grade === 'k' ? [el('div', { class: 'modes' }, base, book), hero] : [hero, el('div', { class: 'modes' }, base, book)]), pick = el('h2', { class: 'pick', text: 'เลือกหมวดคำศัพท์' });
+    show('home lessons-page', partsBar('lessons'), el('label', { class: 'search' }, search), found, pick, grid, heroes);
   }
 
   // ---------- dictionary ----------
@@ -123,23 +136,32 @@
   const onShelf = (g, id) => !g.hidden && (!g.base || g.id === 'shadow') && !(g.id === 'shadow' && ['colors', 'calendar'].includes(id)); // other foundation games need letters, not a category
   const FUN = VK.FUN = ['echo', 'shop', 'hide', 'spot', 'robot', 'beats'], SHELVES = [['ฟังแล้วจำ', FUN], ['ฟังและดูภาพ', ['learn', 'listen', 'pop', 'jigsaw', 'balloon', 'memory', 'shadow']], ['อ่านและสะกด', ['quiz', 'match', 'blend', 'missing', 'spell']], ['ฝึกพูด', ['speak']]];
   function category(id, tab) {
-    const c = cats.find(x => x.id === id); if (!c) return go('#/home');
-    const levels = [...new Set(c.words.map(w => bucket(w.len)))], f = filters[id] || 0, games = tab === 'games';
-    const set = v => { filters[id] = v; VK.sfx('tap'); category(id, tab); }, all = VK.games.filter(g => onShelf(g, id)), rest = all.filter(g => !SHELVES.some(s => s[1].includes(g.id)));
-    const link = g => el('a', { class: 'game', href: `#/play/${id}/${g.id}`, title: g.desc }, el('span', { class: 'g-ico', text: g.icon }), el('b', { text: g.th }), el('small', { class: 'en', lang: 'en', text: g.en }));
-    const tabs = [['', 'สมุดภาพ', 'learn'], ['games', 'เล่นเกม', 'play']].map(([t, name, ico]) => el('a', { class: 'btn tab', href: `#/book/${id}${t && '/' + t}`, 'aria-current': (t === 'games') === games ? 'page' : null }, VK.ico(ico), name));
+    const c = cats.find(x => x.id === id); if (!c) return go('#/home'); if (tab === 'games') return moved('#/games/' + id);
+    const levels = [...new Set(c.words.map(w => bucket(w.len)))], f = filters[id] || 0;
+    const set = v => { filters[id] = v; VK.sfx('tap'); category(id); };
     const chips = el('div', { class: 'chips', role: 'group', 'aria-label': 'เลือกความยาวคำ' }, [0, ...levels].map(v => el('button', { class: 'btn chip', 'aria-pressed': String(v === f), text: v ? bucketName(v) : 'ทุกคำ', onclick: () => set(v) })));
     show('category', el('header', { class: 'world-top', style: `background-image:url(${VK.sceneOf(id)})` }, back(id === 'abc' ? '#/abc' : '#/cat/' + id), el('h1', {}, c.th, el('small', { class: 'en', lang: 'en', text: c.en })), c.cover && VK.pic(byKey[c.cover], 'world-top-pic')),
-      el('nav', { class: 'tabs', 'aria-label': 'เลือกดูภาพหรือเล่นเกม' }, tabs), !(games && VK.me.grade === 'k') && chips,
-      games ? SHELVES.map(([name, ids], i) => { const gs = [...ids.map(x => all.find(g => g.id === x)).filter(Boolean), ...(i === 1 ? rest : [])]; return gs.length && el('div', { class: 'shelf' }, el('h2', { text: name }), el('div', { class: 'games' }, gs.map(link))); })
-        : levels.filter(v => !f || v === f).map(v => { const ws = c.words.filter(w => bucket(w.len) === v); return el('section', { style: '--c:' + c.color }, el('h2', { text: bucketName(v) }), el('div', { class: 'words' }, ws.map(w => wordCard(w, c.words)))); }));
+      chips,
+      levels.filter(v => !f || v === f).map(v => { const ws = c.words.filter(w => bucket(w.len) === v); return el('section', { style: '--c:' + c.color }, el('h2', { text: bucketName(v) }), el('div', { class: 'words' }, ws.map(w => wordCard(w, c.words)))); }));
+  }
+
+  // ---------- games: choose the words (or leave them mixed), then a game ----------
+  const MIXED = { id: 'all', th: 'รวมทุกหมวด', words: null };
+  function gamesPage(id) {
+    const c = id && id !== 'all' ? cats.find(x => x.id === id) : MIXED; if (!c) return go('#/games');
+    const all = VK.games.filter(g => onShelf(g, c.id)), rest = all.filter(g => !SHELVES.some(s => s[1].includes(g.id))), card = (g, href) => el('a', { class: 'game', href, title: g.desc }, el('span', { class: 'g-ico', text: g.icon }), el('b', { text: g.th }));
+    const chip = x => el('a', { class: 'cat-chip', href: x === MIXED ? '#/games' : '#/games/' + x.id, 'aria-current': x === c ? 'true' : null }, x === MIXED ? VK.ico('star') : x.id === 'abc' ? el('span', { class: 'en chip-abc', lang: 'en', text: 'Aa' }) : VK.pic(byKey[x.cover]), el('span', { text: x.th })), row = el('nav', { class: 'cat-chips', 'aria-label': 'เลือกหมวดคำ' }, [MIXED, ...cats].map(chip));
+    show('games-page', partsBar('games'), row,
+      SHELVES.map(([name, ids], i) => { const gs = [...ids.map(x => all.find(g => g.id === x)).filter(Boolean), ...(i === 1 ? rest : [])]; return gs.length > 0 && el('div', { class: 'shelf' }, el('h2', { text: name }), el('div', { class: 'games' }, gs.map(g => card(g, `#/play/${c.id}/${g.id}`)))); }),
+      c === MIXED && el('div', { class: 'shelf' }, el('h2', { text: 'ตัวอักษร เลข และสี' }), el('div', { class: 'games' }, VK.games.filter(g => g.base && g.id !== 'shadow').map(g => card(g, '#/free/' + g.id)))));
+    const cur = row.querySelector('[aria-current]'); if (cur) row.scrollLeft = cur.offsetLeft - row.offsetLeft - row.clientWidth / 2 + cur.offsetWidth / 2;
   }
 
   // ---------- A-Z ----------
   function abc(letter) {
     const i = abcWords.findIndex(x => x.letter === letter), at = i < 0 ? 0 : i, { word } = abcWords[at], L = abcWords[at].letter.toUpperCase();
     const say = async () => await VK.sayLetter(L) && await VK.sayLetterSound(L.toLowerCase()) && VK.speak(word.w, { th: word });
-    show('abc', el('header', { class: 'top' }, back('#/world/6'), el('h1', {}, el('span', { class: 'en', lang: 'en', text: 'A - Z' }), el('small', { text: 'ตัวอักษร' })), el('a', { class: 'btn yes', href: '#/book/abc/games', text: '{play} เล่นเกม' })),
+    show('abc', el('header', { class: 'top' }, back('#/world/6'), el('h1', {}, el('span', { class: 'en', lang: 'en', text: 'A - Z' }), el('small', { text: 'ตัวอักษร' })), el('a', { class: 'btn yes', href: '#/games/abc', text: '{play} เล่นเกม' })),
       el('div', { class: 'abc-main' }, el('button', { class: 'abc-card', onclick: say, 'aria-label': `ฟัง ${L} ${word.w}` }, el('span', { class: 'abc-big en', lang: 'en', text: L + L.toLowerCase() }), VK.pic(word),
         el('span', { class: 'abc-word en', lang: 'en' }, [...word.w].map(ch => ch === L.toLowerCase() ? el('mark', { text: ch }) : ch)), el('span', { text: word.th })),
         el('div', { class: 'abc-side' }, el('div', { class: 'row' }, el('button', { class: 'btn', onclick: () => VK.sayLetter(L) }, '{sound} ชื่อตัวอักษร'), el('button', { class: 'btn', onclick: () => VK.sayLetterSound(L.toLowerCase()) }, `{phonics} เสียงของ ${L.toLowerCase()}`)),
@@ -149,20 +171,20 @@
 
   // ---------- play ----------
   function play(catId, gameId) {
-    const c = cats.find(x => x.id === catId), g = VK.games.find(x => x.id === gameId); if (!c || !g || !onShelf(g, catId)) return go('#/home');
-    const me = VK.me, f = filters[catId] || 0, max = GRADES[me.grade][2];
-    const fit = c.words.filter(w => (f ? bucket(w.len) === f : w.len <= max)), size = me.grade === 'k' ? 5 : 8;
+    const mixed = catId === 'all', c = mixed ? MIXED : cats.find(x => x.id === catId), g = VK.games.find(x => x.id === gameId), home = mixed ? '#/games' : '#/games/' + catId; if (!c || !g || !onShelf(g, catId)) return go('#/games');
+    const me = VK.me, max = GRADES[me.grade][2], size = me.grade === 'k' ? 5 : 8, pool = mixed ? VK.mixPool().filter(w => w.cat !== 'colors') : c.words;
+    const fit = mixed ? VK.mixWords(size + 4).filter(w => w.cat !== 'colors') : c.words.filter(w => w.len <= max);
     // Words that are still hard come first; fill up with the nearest word lengths when a level is small.
     const need = w => (VK.isMastered(w) ? 2 : 0) - Math.min(1, (me.miss[w.key] || 0) / 3) + Math.random();
     let words = fit.map(w => [need(w), w]).sort((a, b) => a[0] - b[0]).slice(0, size).map(x => x[1]);
-    if (words.length < 4) { const mid = f || max; words = words.concat(c.words.filter(w => !words.includes(w)).sort((a, b) => Math.abs(a.len - mid) - Math.abs(b.len - mid)).slice(0, 4 - words.length)); }
+    if (words.length < 4) { const mid = max; words = words.concat(pool.filter(w => !words.includes(w)).sort((a, b) => Math.abs(a.len - mid) - Math.abs(b.len - mid)).slice(0, 4 - words.length)); }
     words = VK.shuffle(words).sort((a, b) => a.len - b.len);
-    run(g, words, c.words, '#/book/' + catId + '/games', stars => { me.stars += stars; VK.save(); result(stars, words, el('button', { class: 'btn yes', text: 'เล่นอีกครั้ง', onclick: () => play(catId, gameId) }), el('a', { class: 'btn', href: '#/book/' + catId + '/games', text: 'เลือกเกมอื่น' })); });
+    run(g, words, pool, home, (stars, used) => { me.stars += stars; VK.save(); result(stars, used.length > 2 ? used : words, el('button', { class: 'btn yes', text: 'เล่นอีกครั้ง', onclick: () => play(catId, gameId) }), el('a', { class: 'btn', href: home, text: 'เลือกเกมอื่น' })); });
   }
   /** Run one game round; done(stars) when it is finished. */
   function run(g, words, pool, exit, done, extra) {
     const me = VK.me, bar = el('i'), root = el('div', { class: 'play-root' }), cleanups = [], right = new Set(), start = Date.now();
-    let alive = true, over = false, misses = 0, total = words.length;
+    let alive = true, over = false, misses = 0, total = words.length; const used = new Map(); // the words really asked
     const from = me.xp, fresh = VK.levelBar(), buddy = el('span', { class: 'buddy' }, VK.palPic(), fresh);
     const cheer = () => { fresh.to(me.xp); buddy.classList.remove('hop'); void buddy.offsetWidth; buddy.classList.add('hop'); const f = el('i', { class: 'plus', text: '+' + VK.XP.word }); buddy.append(f); setTimeout(() => f.remove(), 900); };
     show('play', el('header', { class: 'top' }, back(exit, 'ออกจากเกม'), el('div', { class: 'bar big', role: 'img', 'aria-label': 'ความคืบหน้า' }, bar), !extra?.head && el('b', { class: 'g-name', text: `${g.icon} ${g.th}` }), buddy), extra?.head, root);
@@ -171,9 +193,9 @@
     g.start(root, {
       words, pool, letters: [], family: null, ...extra, grade: DIFF[me.grade], alive: () => alive, onCleanup: fn => cleanups.push(fn),
       progress: (n, t) => { total = Math.max(total, t || 0); bar.style.width = (t ? Math.min(100, n / t * 100) : 0) + '%'; },
-      correct: w => { if (!alive || right.has(w.key)) return; right.add(w.key); VK.sfx('good'); credit(w); cheer(); },
-      wrong: w => { if (!alive) return; misses++; VK.sfx('bad'); me.miss[w.key] = (me.miss[w.key] || 0) + 1; VK.log({ miss: 1 }); },
-      finish: () => { if (!alive || over) return; over = true; VK.log({ rounds: 1, sec: spent() }); const stars = misses <= total * .25 ? 3 : misses <= total * .75 ? 2 : 1; gainFrom = from; if (!extra?.quiet) VK.addXp(stars * VK.XP.star); done(stars); }
+      correct: w => { if (!alive || right.has(w.key)) return; right.add(w.key); used.set(w.key, w); VK.sfx('good'); credit(w); cheer(); },
+      wrong: w => { if (!alive) return; misses++; used.set(w.key, w); VK.sfx('bad'); me.miss[w.key] = (me.miss[w.key] || 0) + 1; VK.log({ miss: 1 }); },
+      finish: () => { if (!alive || over) return; over = true; VK.log({ rounds: 1, sec: spent() }); const stars = misses <= total * .25 ? 3 : misses <= total * .75 ? 2 : 1; gainFrom = from; if (!extra?.quiet) VK.addXp(stars * VK.XP.star); done(stars, [...used.values()]); }
     });
   }
   VK.run = run;
@@ -272,10 +294,9 @@
     const card = (l, i) => el('section', { class: 'lesson' + (now && now[0] === i ? ' now' : ''), style: '--c:' + l.color }, VK.pic(l.pic), el('h2', { text: `${i + 1}. ${l.name}` }),
       el('div', { class: 'steps' }, l.steps.map((s, n) => { const g = gameOf(s.game), stars = me.path[stepKey(l, n)]; return el('a', { class: 'step' + (stars ? ' done' : now && now[0] === i && now[1] === n ? ' next' : ''), href: `#/base/${i}/${n}`, title: g.th, 'aria-label': `${g.th}${stars ? ` ได้ ${stars} ดาว` : ''}` }, el('span', { text: g.icon }), stars && el('small', { text: '{star}'.repeat(stars) })); })));
     const cur = now && lessons[now[0]], g = cur && gameOf(cur.steps[now[1]].game);
-    show('basics', el('header', { class: 'top' }, back('#/home'), el('h1', {}, 'โลกพื้นฐาน', el('small', { text: 'เสียง ตัวอักษร เลข สี และรูปทรง' }))),
+    show('basics', el('header', { class: 'top' }, back('#/lessons'), el('h1', {}, 'พื้นฐาน A-Z', el('small', { text: 'เสียง ตัวอักษร เลข สี และรูปทรง' }))),
       cur && el('a', { class: 'hero base', href: `#/base/${now[0]}/${now[1]}` }, VK.pic(cur.pic), el('span', {}, el('b', { text: `บทที่ ${now[0] + 1}: ${cur.name}` }), el('span', { text: `${g.th} (กิจกรรม ${now[1] + 1} จาก ${cur.steps.length})` })), el('span', { class: 'btn yes big' }, VK.ico('play'), done ? 'เล่นต่อ' : 'เริ่มเล่น')),
-      sets.map((ls, k) => { const all = ls.reduce((a, l) => a + l.steps.length, 0), ok = count(ls), d = el('details', { class: 'set' }, el('summary', {}, el('b', { text: `ชุดที่ ${k + 1}` }), el('span', { class: 'set-pics', 'aria-hidden': 'true' }, ls.map(l => VK.pic(l.pic))), el('span', { class: 'set-n', text: ok === all ? '{check} ครบแล้ว' : `${ok}/${all}` }), VK.ico('down')), el('div', { class: 'lessons' }, ls.map((l, i) => card(l, k * SET + i)))); d.open = now ? Math.floor(now[0] / SET) === k : !k; return d; }),
-      el('h2', { text: 'เลือกเล่นเกมที่ชอบ' }), el('div', { class: 'games' }, VK.games.filter(g => g.base).map(g => el('a', { class: 'game', href: '#/free/' + g.id }, el('span', { class: 'g-ico', text: g.icon }), el('b', { text: g.th }), el('small', { class: 'en', lang: 'en', text: g.en })))));
+      sets.map((ls, k) => { const all = ls.reduce((a, l) => a + l.steps.length, 0), ok = count(ls), d = el('details', { class: 'set' }, el('summary', {}, el('b', { text: `ชุดที่ ${k + 1}` }), el('span', { class: 'set-pics', 'aria-hidden': 'true' }, ls.map(l => VK.pic(l.pic))), el('span', { class: 'set-n', text: ok === all ? '{check} ครบแล้ว' : `${ok}/${all}` }), VK.ico('down')), el('div', { class: 'lessons' }, ls.map((l, i) => card(l, k * SET + i)))); d.open = now ? Math.floor(now[0] / SET) === k : !k; return d; }));
   }
   function base(a, b) {
     const l = lessons[+a], n = +b, s = l && l.steps[n], me = VK.me; if (!s) return go('#/basics');
@@ -286,10 +307,10 @@
     }, { letters: s.letters || [], family: s.family || null });
   }
   function free(id) {
-    const g = gameOf(id); if (!g || !g.base) return go('#/basics');
+    const g = gameOf(id); if (!g || !g.base) return go('#/games');
     const easy = VK.allWords.filter(w => w.len <= 5 && !['calendar', 'position', 'numbers', 'colors', 'shapes'].includes(w.cat)), src = id === 'paint' ? DATA.cats.find(c => c.id === 'colors').words : id === 'count' ? DATA.cats.find(c => c.id === 'numbers').words.filter(w => VK.numberOf(w.w) <= 10) : id === 'sort' ? VK.sample(['animals', 'food', 'fruit', 'clothes', 'transport', 'body'], 1).flatMap(c => DATA.cats.find(x => x.id === c).words) : easy;
     const fam = VK.sample(VK.families, 1)[0], letters = VK.sample([...'abcdefghijklmnoprstuvwyz'], 3), words = id === 'family' ? fam.words.slice(0, 5) : ['meet', 'trace', 'feed', 'twins', 'train'].includes(id) ? letters.map(VK.letterWord) : VK.sample(src, 6).sort((x, y) => x.len - y.len);
-    run(g, words, id === 'paint' || id === 'count' ? src : poolFor(words), '#/basics', stars => { VK.me.stars += stars; VK.save(); result(stars, words, el('button', { class: 'btn yes', text: 'เล่นอีกครั้ง', onclick: () => free(id) }), el('a', { class: 'btn', href: '#/basics', text: 'เลือกเกมอื่น' })); }, { letters, family: fam });
+    run(g, words, id === 'paint' || id === 'count' ? src : poolFor(words), '#/games', stars => { VK.me.stars += stars; VK.save(); result(stars, words, el('button', { class: 'btn yes', text: 'เล่นอีกครั้ง', onclick: () => free(id) }), el('a', { class: 'btn', href: '#/games', text: 'เลือกเกมอื่น' })); }, { letters, family: fam });
   }
 
   // ---------- stickers, settings ----------
@@ -297,7 +318,7 @@
     const got = Object.values(byKey).filter(VK.isMastered);
     show('stickers', el('header', { class: 'top' }, back('#/home'), el('h1', {}, 'สมุดสติกเกอร์', el('small', { text: `${got.length} จาก ${Object.keys(byKey).length} ใบ` }))),
       el('p', { class: 'hint', text: `ตอบคำเดิมถูกครบ ${VK.MASTER} ครั้ง จะได้สติกเกอร์ของคำนั้น` }),
-      got.length ? el('div', { class: 'words' }, got.map(w => wordCard(w, got))) : el('div', { class: 'empty' }, VK.pic(byKey['animals/panda']), el('p', { text: 'ยังไม่มีสติกเกอร์ ไปเล่นเกมกันเถอะ' }), el('a', { class: 'btn yes', href: '#/home', text: 'เลือกหมวด' })));
+      got.length ? el('div', { class: 'words' }, got.map(w => wordCard(w, got))) : el('div', { class: 'empty' }, VK.pic(byKey['animals/panda']), el('p', { text: 'ยังไม่มีสติกเกอร์ ไปเล่นเกมกันเถอะ' }), el('a', { class: 'btn yes', href: '#/games', text: 'ไปเล่นเกม' })));
   }
   function settings() {
     const pick = (cur, opts, set) => el('div', { class: 'row left' }, opts.map(([v, t]) => el('button', { class: 'btn chip', 'aria-pressed': String(v === cur), text: t, onclick: () => { set(v); VK.save(); settings(); } })));
@@ -323,7 +344,7 @@
     if (!VK.me.grade) return chooseGrade(true);
     if (!VK.me.pal) return VK.choosePal(route, true);
     if (page !== 'placement' && VK.me.start < 0 && VK.me.grade !== 'k' && !stages.some(s => VK.me.path[s.id])) return VK.chooseStart();
-    ({ home, path: () => path(a), pal: VK.palPage, basics, base: () => base(a, b), free: () => free(a), stage: () => stage(a, b), placement: VK.placement, cat: () => VK.chapterList(a), book: () => category(a, b), rush: () => VK.rushPage(a, b), world: () => VK.worldPage(a), learn: () => VK.chapter(+a), fun: () => VK.funGame(+a, b), abc: () => abc(a), play: () => play(a, b), stickers, settings }[page] || (() => go('#/home')))();
+    ({ home, lessons: lessonsPage, games: () => gamesPage(a), test: () => VK.testPage(a, b), path: () => path(a), pal: VK.palPage, basics, base: () => base(a, b), free: () => free(a), stage: () => stage(a, b), placement: VK.placement, cat: () => VK.chapterList(a), book: () => category(a, b), rush: () => moved(['#/test', a, b].filter(Boolean).join('/')), world: () => VK.worldPage(a), learn: () => VK.chapter(+a), fun: () => VK.funGame(+a, b), abc: () => abc(a), play: () => play(a, b), stickers, settings }[page] || (() => go('#/home')))();
   }
   let offline = location.protocol === 'file:' ? 'เปิดจากไฟล์ในเครื่องอยู่แล้ว ไม่ต้องใช้อินเทอร์เน็ต' : 'ยังไม่ได้บันทึกลงเครื่อง';
   const setOffline = t => { offline = t; const n = document.getElementById('offline'); if (n) VK.put(n, t); };

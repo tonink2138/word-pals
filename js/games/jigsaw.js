@@ -99,12 +99,12 @@
           if (drag?.id !== e.pointerId) return;
           const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
           if (!drag.moved && Math.hypot(dx, dy) < 6) return;
-          drag.moved = true;
+          if (!drag.moved) { drag.moved = true; drag.p.classList.add('jigsaw-fly'); }
           drag.p.style.transform = `translate(${dx}px,${dy}px) scale(${drag.scale})`;
         }
         function cancel(e) {
           if (drag?.id !== e.pointerId) return;
-          drag.p.style.transform = '';
+          drag.p.style.transform = ''; drag.p.classList.remove('jigsaw-fly');
           drag = null;
         }
         function drop(e) {
