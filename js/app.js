@@ -76,18 +76,26 @@
   /** Top of a main page: back to the start page, and one tap to the two other parts. */
   const partsBar = VK.partsBar = now => el('header', { class: 'top parts' }, back('#/home', 'หน้าหลัก'), el('nav', { class: 'tabs', 'aria-label': 'เมนูหลัก' }, PARTS.map(([id, th, ico]) => el('a', { class: 'btn tab', href: '#/' + id, 'aria-current': id === now ? 'page' : null }, VK.ico(ico), th))));
   function resume() { // what the big "go on" button starts: the foundations in kindergarten, otherwise the next lesson on the path
-    const ns = nextStep(), to = openTo();
+    const ns = nextStep(), to = openTo(), last = VK.me.last.replace(/^map:/, ''), at = stages.findIndex(s => s.id === last);
+    if (at >= 0 && VK.me.half[last] > 0 && !VK.me.path[last]) return { href: VK.me.last === last ? `#/learn/${at}/go` : `#/stage/${at}/go`, name: stages[at].name, pic: stages[at].words[0] }; // the lesson that was left half done
     if (VK.me.grade === 'k' && ns) return { href: `#/base/${ns[0]}/${ns[1]}`, name: lessons[ns[0]].name, pic: lessons[ns[0]].pic };
     const st = stages[Math.min(to, stages.length - 1)]; return { href: to < stages.length ? `#/stage/${to}/go` : '#/path', name: st.boss != null ? 'ท้า' + st.name : st.name, pic: st.words[0] };
   }
   function home() {
-    const me = VK.me, on = resume(), pal = VK.palOf(), palCard = el('a', { class: 'pal-chip', href: '#/pal', style: '--c:' + pal.color, 'aria-label': `คู่หู ${pal.th}` }, VK.palPic(), VK.levelBar());
-    show('home start-page',
+    const me = VK.me, on = resume(), due = VK.dueWords(), pal = VK.palOf(), palCard = el('a', { class: 'pal-chip', href: '#/pal', style: '--c:' + pal.color, 'aria-label': `คู่หู ${pal.th}` }, VK.palPic(), VK.levelBar());
+    show('home start-page' + (due.length ? ' has-review' : ''),
       el('header', { class: 'top' },
         el('button', { class: 'who', onclick: logout, 'aria-label': 'เปลี่ยนผู้เล่น' }, VK.pic(byKey[me.avatar] || byKey['animals/cat']), el('span', {}, el('b', { text: me.id === 'guest' ? 'ผู้เล่นทั่วไป' : me.name }), el('small', { text: 'เปลี่ยนผู้เล่น' }))),
         palCard, el('a', { class: 'btn', href: '#/stickers', 'aria-label': `สมุดสติกเกอร์ มี ${me.stars} ดาว` }, '{star} ', String(me.stars)), VK.musicButton(), el('a', { class: 'btn round', href: '#/settings', 'aria-label': 'ตั้งค่า' }, '{settings}')),
       el('nav', { class: 'trio', 'aria-label': 'เมนูหลัก' }, PARTS.map(([id, th, , note, bg, pics]) => el('a', { class: 'part ' + id, href: '#/' + id }, el('span', { class: 'part-art', 'aria-hidden': 'true', style: `background-image:url(${bg})` }, pics.map(k => byKey[k] && VK.pic(byKey[k]))), el('span', { class: 'part-text' }, el('b', { text: th }), el('small', { text: note }))))),
-      el('a', { class: 'resume', href: on.href }, VK.pic(on.pic), el('span', {}, el('small', { text: me.stars ? 'เรียนต่อจากครั้งก่อน' : 'เริ่มบทแรก' }), el('b', { text: on.name })), el('span', { class: 'btn yes big' }, VK.ico('next'), me.stars ? 'เล่นต่อ' : 'เริ่ม')));
+      el('a', { class: 'resume', href: on.href }, VK.pic(on.pic), el('span', {}, el('small', { text: me.stars ? 'เรียนต่อจากครั้งก่อน' : 'เริ่มบทแรก' }), el('b', { text: on.name })), el('span', { class: 'btn yes big' }, VK.ico('next'), me.stars ? 'เล่นต่อ' : 'เริ่ม')),
+      due.length > 0 && el('a', { class: 'resume again', href: '#/review' }, VK.pic(due[0]), el('span', {}, el('small', { text: 'คำที่เคยเรียนแล้ว' }), el('b', { text: `ทบทวนวันนี้ ${Math.min(due.length, me.grade === 'k' ? 5 : 8)} คำ` })), el('span', { class: 'btn big' }, VK.ico('star'), 'ทบทวน')));
+  }
+  /** Today's words: the ones learned before whose day has come back, a few at a time and without a clock. */
+  function reviewToday() {
+    const n = VK.me.grade === 'k' ? 5 : 8, words = VK.dueWords().slice(0, n); if (!words.length) return go('#/home');
+    const pool = [...new Map(words.flatMap(w => cats.find(c => c.id === w.cat).words).map(w => [w.key, w])).values()];
+    run(VK.games.find(g => g.id === 'pop'), words, pool, '#/home', stars => { VK.me.stars += stars; VK.save(); const left = VK.dueWords().length; result(stars, words, { title: left ? 'จำได้เยอะเลย!' : 'ทบทวนครบแล้ว!', hint: 'คำที่ยังพลาดจะกลับมาพรุ่งนี้ แตะภาพเพื่อฟังอีกครั้ง' }, left ? el('button', { class: 'btn yes', text: 'ทบทวนต่อ', onclick: reviewToday }) : null, el('a', { class: 'btn' + (left ? '' : ' yes'), href: '#/home', text: 'หน้าหลัก' })); }, { calm: true });
   }
   function lessonsPage() {
     const me = VK.me, found = el('div', { class: 'words' }), grid = VK.worldCards();
@@ -131,7 +139,7 @@
     }
     draw(word);
   }
-  function credit(w) { VK.me.hits[w.key] = (VK.me.hits[w.key] || 0) + 1; VK.log({ ok: 1 }); VK.addXp(VK.XP.word); }
+  function credit(w) { VK.remember(w, true); VK.me.hits[w.key] = (VK.me.hits[w.key] || 0) + 1; VK.log({ ok: 1 }); VK.addXp(VK.XP.word); }
 
   const onShelf = (g, id) => !g.hidden && (!g.base || g.id === 'shadow') && !(g.id === 'shadow' && ['colors', 'calendar'].includes(id)); // other foundation games need letters, not a category
   const FUN = VK.FUN = ['echo', 'shop', 'hide', 'spot', 'robot', 'beats'], SHELVES = [['ฟังแล้วจำ', FUN], ['ฟังและดูภาพ', ['learn', 'listen', 'pop', 'jigsaw', 'balloon', 'memory', 'shadow']], ['อ่านและสะกด', ['quiz', 'match', 'blend', 'missing', 'spell']], ['ฝึกพูด', ['speak']]];
@@ -184,18 +192,20 @@
   /** Run one game round; done(stars) when it is finished. */
   function run(g, words, pool, exit, done, extra) {
     const me = VK.me, bar = el('i'), root = el('div', { class: 'play-root' }), cleanups = [], right = new Set(), start = Date.now();
-    let alive = true, over = false, misses = 0, total = words.length; const used = new Map(); // the words really asked
+    let alive = true, over = false, misses = 0, total = words.length, asked = 0; const used = new Map(); // the words really asked
     const from = me.xp, fresh = VK.levelBar(), buddy = el('span', { class: 'buddy' }, VK.palPic(), fresh);
     const cheer = () => { fresh.to(me.xp); buddy.classList.remove('hop'); void buddy.offsetWidth; buddy.classList.add('hop'); const f = el('i', { class: 'plus', text: '+' + VK.XP.word }); buddy.append(f); setTimeout(() => f.remove(), 900); };
+    app.style.setProperty('--scene', `url("${new URL(words[0] && words[0].cat ? VK.sceneOf(words[0].cat) : 'adv/world-play.webp', document.baseURI).href}")`);
     show('play', el('header', { class: 'top' }, back(exit, 'ออกจากเกม'), el('div', { class: 'bar big', role: 'img', 'aria-label': 'ความคืบหน้า' }, bar), !extra?.head && el('b', { class: 'g-name', text: `${g.icon} ${g.th}` }), buddy), extra?.head, root);
     const spent = () => Math.min(900, Math.round((Date.now() - start) / 1000));
     leave = () => { alive = false; cleanups.forEach(fn => { try { fn(); } catch (e) { console.error(e); } }); if (!over) VK.log({ sec: spent() }); };
     g.start(root, {
       words, pool, letters: [], family: null, ...extra, grade: DIFF[me.grade], alive: () => alive, onCleanup: fn => cleanups.push(fn),
       progress: (n, t) => { total = Math.max(total, t || 0); bar.style.width = (t ? Math.min(100, n / t * 100) : 0) + '%'; },
+      count: n => { asked = n; }, // words really played, when the progress bar counts smaller steps
       correct: w => { if (!alive || right.has(w.key)) return; right.add(w.key); used.set(w.key, w); VK.sfx('good'); credit(w); cheer(); },
-      wrong: w => { if (!alive) return; misses++; used.set(w.key, w); VK.sfx('bad'); me.miss[w.key] = (me.miss[w.key] || 0) + 1; VK.log({ miss: 1 }); },
-      finish: () => { if (!alive || over) return; over = true; VK.log({ rounds: 1, sec: spent() }); const stars = misses <= total * .25 ? 3 : misses <= total * .75 ? 2 : 1; gainFrom = from; if (!extra?.quiet) VK.addXp(stars * VK.XP.star); done(stars, [...used.values()]); }
+      wrong: w => { if (!alive) return; misses++; used.set(w.key, w); VK.sfx('bad'); me.miss[w.key] = (me.miss[w.key] || 0) + 1; VK.remember(w, false); VK.log({ miss: 1 }); },
+      finish: () => { if (!alive || over) return; over = true; VK.log({ rounds: 1, sec: spent() }); const n = asked || total, stars = misses <= n * .25 ? 3 : misses <= n * .75 ? 2 : 1; gainFrom = from; if (!extra?.quiet) VK.addXp(stars * VK.XP.star); done(stars, [...used.values()]); }
     });
   }
   VK.run = run;
@@ -249,7 +259,6 @@
     const missMax = Math.floor(words.length * .25);
     run(gameOf(boss ? 'boss' : 'pop'), words, s.pool, map, stars => {
       if (jump && stars < 3) {
-        me.stars += stars; VK.save();
         return result(stars, words, { title: 'เกือบแล้ว! ฝึกอีกนิดนะ', soft: true, note: `ยังข้ามไม่ได้ ต้องพลาดไม่เกิน ${missMax} ครั้ง` }, el('a', { class: 'btn yes', href: '#/stage/' + at, text: 'ฝึกในดินแดนนี้ก่อน {next}' }), el('button', { class: 'btn', text: 'ท้าอีกครั้ง', onclick: () => stage(n, skip) }), el('a', { class: 'btn', href: map, text: 'ดูแผนที่' }));
       }
       let note = ''; if (jump) me.start = Math.min(i + 1, stages.length - 1);
@@ -344,7 +353,7 @@
     if (!VK.me.grade) return chooseGrade(true);
     if (!VK.me.pal) return VK.choosePal(route, true);
     if (page !== 'placement' && VK.me.start < 0 && VK.me.grade !== 'k' && !stages.some(s => VK.me.path[s.id])) return VK.chooseStart();
-    ({ home, lessons: lessonsPage, games: () => gamesPage(a), test: () => VK.testPage(a, b), path: () => path(a), pal: VK.palPage, basics, base: () => base(a, b), free: () => free(a), stage: () => stage(a, b), placement: VK.placement, cat: () => VK.chapterList(a), book: () => category(a, b), rush: () => moved(['#/test', a, b].filter(Boolean).join('/')), world: () => VK.worldPage(a), learn: () => VK.chapter(+a), fun: () => VK.funGame(+a, b), abc: () => abc(a), play: () => play(a, b), stickers, settings }[page] || (() => go('#/home')))();
+    ({ home, lessons: lessonsPage, games: () => gamesPage(a), test: () => VK.testPage(a, b), path: () => path(a), pal: VK.palPage, basics, base: () => base(a, b), free: () => free(a), stage: () => stage(a, b), placement: VK.placement, cat: () => VK.chapterList(a), book: () => category(a, b), rush: () => moved(['#/test', a, b].filter(Boolean).join('/')), world: () => VK.worldPage(a), learn: () => VK.chapter(+a, '', b === 'go'), review: () => reviewToday(), fun: () => VK.funGame(+a, b), abc: () => abc(a), play: () => play(a, b), stickers, settings }[page] || (() => go('#/home')))();
   }
   let offline = location.protocol === 'file:' ? 'เปิดจากไฟล์ในเครื่องอยู่แล้ว ไม่ต้องใช้อินเทอร์เน็ต' : 'ยังไม่ได้บันทึกลงเครื่อง';
   const setOffline = t => { offline = t; const n = document.getElementById('offline'); if (n) VK.put(n, t); };
@@ -352,16 +361,17 @@
 
   // ---------- offline install ----------
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    const had = !!navigator.serviceWorker.controller;
+    let had = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').then(reg => {
+      const fill = () => navigator.serviceWorker.ready.then(x => x.active && x.active.postMessage('fill')).catch(() => {});
       let last = Date.now(); // a tablet keeps the game open for days: look for a new edition when it comes back to the screen
-      document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 6e5) { last = Date.now(); reg.update().catch(() => {}); } });
-      navigator.serviceWorker.ready.then(x => x.active && x.active.postMessage('fill'));
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 6e5) { last = Date.now(); reg.update().catch(() => {}); fill(); } });
+      fill(); addEventListener('online', fill); navigator.serviceWorker.addEventListener('controllerchange', fill); // go on with a download that was cut off, and fetch what a new edition changed
     }).catch(() => { /* still works online */ });
     navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.total) setOffline(e.data.done >= e.data.total ? '{check} บันทึกครบแล้ว เล่นได้แม้ไม่มีอินเทอร์เน็ต' : `กำลังบันทึกลงเครื่อง ${Math.floor(e.data.done / e.data.total * 100)}%`); });
     // a new edition starts by itself, but never in the middle of a game or lesson: then at the next menu page
-    const menu = () => /^#?\/?(home|lessons|games|test|path|pal|book|world|stickers|settings|cat)?(\/[^/]*)?$/.test(location.hash); let fresh = false;
+    const menu = () => /^(#?\/?|#\/(home|lessons|games|test|path|pal|book|world|stickers|settings|cat)(\/[^/]*)?)$/.test(location.hash); let fresh = false;
     const renew = () => { if (fresh && menu()) { fresh = false; location.reload(); } };
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { fresh = true; renew(); } }); addEventListener('hashchange', renew);
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { fresh = true; renew(); } had = true; }); addEventListener('hashchange', renew);
   }
 })();

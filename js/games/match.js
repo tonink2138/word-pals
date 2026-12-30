@@ -6,8 +6,10 @@
   VK.registerGame({
     id: 'match', en: 'Match Lines', th: 'โยงเส้นจับคู่', icon: '{match}', desc: 'โยงคำกับความหมาย แล้วเลือกคำแปล',
     start(root, ctx) {
-      const words = ctx.words.slice(0, 8), groups = [], kid = ['k', 'p12'].includes(VK.me.grade), most = kid ? 3 : 5, size = Math.ceil(words.length / Math.ceil(words.length / most));
-      for (let i = 0; i < words.length; i += size) groups.push(words.slice(i, i + size));
+      const words = ctx.words.slice(0, 8), kid = ['k', 'p12'].includes(VK.me.grade), most = kid ? 3 : 5, size = Math.ceil(words.length / Math.ceil(words.length / most));
+      // Never two pictures side by side that both fit a word (hat and cap); a word left alone borrows a neighbour from a bigger group.
+      const groups = VK.groups(words, size);
+      groups.filter(g => g.length === 1).forEach(g => { const from = groups.find(x => x.length > 2 && x.some(w => VK.fits(w, g))); if (from) g.push(from.splice(from.findIndex(w => VK.fits(w, g)), 1)[0]); });
       let done = 0, timer; const total = words.length * 2, cleaners = [];
       ctx.onCleanup(() => { clearTimeout(timer); cleaners.forEach(f => f()); VK.hush(); });
       const later = (f, ms) => { clearTimeout(timer); timer = setTimeout(() => { if (ctx.alive()) f(); }, ms); };
@@ -23,7 +25,7 @@
         const A = ws.map(w => card(w, 'word')), B = right.map(w => card(w, 'pic')), box = el('div', { class: 'match', style: `--n:${ws.length}` }, el('div', { class: 'match-col' }, A), el('div', { class: 'match-col' }, B), net);
         root.replaceChildren(el('p', { class: 'match-tip', role: 'status', text: kid ? 'ฟังคำ แล้วลากเส้นไปหาภาพ' : 'ลากเส้นจากคำศัพท์ไปหาความหมาย' }), box);
         if (kid) { box.classList.add('match-kid'); if (!g) VK.sayHow('match'); }
-        const joined = [];
+        const joined = [], slips = new Set(); // one word counts as one mistake
         const spot = b => { const r = b.getBoundingClientRect(), o = box.getBoundingClientRect(); return [b._side === 'word' ? r.right - o.left : r.left - o.left, r.top - o.top + r.height / 2]; };
         const put = (l, [a, b], [c, d]) => { l.setAttribute('x1', a); l.setAttribute('y1', b); l.setAttribute('x2', c); l.setAttribute('y2', d); };
         const redraw = () => joined.forEach(([l, a, b]) => put(l, spot(a), spot(b)));
@@ -51,7 +53,7 @@
         }
         function join(a, b) {
           if (!ctx.alive()) return;
-          if (a._w !== b._w) { [a, b].forEach(x => { x.classList.remove('shake'); void x.offsetWidth; x.classList.add('shake'); }); return ctx.wrong((a._side === 'word' ? a : b)._w); }
+          if (a._w !== b._w) { [a, b].forEach(x => { x.classList.remove('shake'); void x.offsetWidth; x.classList.add('shake'); }); const w = (a._side === 'word' ? a : b)._w; if (slips.has(w)) VK.sfx('bad'); else { slips.add(w); ctx.wrong(w); } return; }
           const l = document.createElementNS(NS, 'line'), color = COLORS[joined.length % COLORS.length]; l.setAttribute('class', 'match-line'); l.style.stroke = color; net.append(l); joined.push([l, a, b]); put(l, spot(a), spot(b));
           [a, b].forEach(x => { x.disabled = true; x.style.setProperty('--m', color); x.classList.add('match-ok'); });
           left--; point(); ctx.correct(a._w);
@@ -63,11 +65,11 @@
       const order = VK.shuffle(words);
       function choose(i) {
         if (!ctx.alive()) return; if (i === order.length) return ctx.finish();
-        const word = order[i], near = VK.distractors(word, words.length > 2 ? words : ctx.pool, 2); let over = false;
+        const word = order[i], near = [...VK.shuffle(words), ...VK.shuffle(ctx.pool)].reduce((a, o) => a.length < 2 && VK.fits(o, [word, ...a]) ? [...a, o] : a, []); let over = false, slip = false;
         const note = el('p', { class: 'match-note', role: 'status' }), pic = VK.pic(word, 'match-hide'), say = el('button', { class: 'btn yes match-say', 'aria-label': 'ฟังอีกครั้ง', onclick: () => !over && VK.speak(word.w) }, '{sound}', el('span', { class: 'en', lang: 'en', text: word.w }));
         const opts = VK.shuffle([word, ...near]).map(o => { const b = el('button', { class: 'btn match-choice', onclick: () => {
           if (over || b.disabled || !ctx.alive()) return;
-          if (o !== word) { b.disabled = true; b.classList.add('shake'); ctx.wrong(word); return void VK.speak(word.w); }
+          if (o !== word) { b.disabled = true; b.classList.add('shake'); if (slip) VK.sfx('bad'); else { slip = true; ctx.wrong(word); } return void VK.speak(word.w); }
           over = true; b.classList.add('match-yes'); if (kid) note.textContent = o.th; pic.classList.remove('match-hide'); VK.sfx('good'); point();
           VK.speak(word.w, { th: word }).then(() => later(() => choose(i + 1), 350));
         } }, kid ? VK.pic(o) : el('span', { text: o.th })); if (kid) b.setAttribute('aria-label', o.th); b._ok = o === word; return b; });

@@ -10,17 +10,18 @@
       ctx.onCleanup(() => { clearTimeout(timer); VK.hush(); });
       ctx.progress(0, words.length);
       if (!words.length) return ctx.finish();
-      root.append(el('div', { class: 'memory-tip' }, 'จับคู่ภาพกับคำภาษาอังกฤษ'), grid);
+      root.append(el('div', { class: 'memory-tip' }, 'เปิดไพ่ฟ้าหาภาพ เปิดไพ่เหลืองหาคำ'), grid);
       const deck = words.flatMap(word => [{ word, picture: true }, { word }]);
       VK.shuffle(deck).forEach(({ word, picture }, i) => {
         const face = picture ? VK.pic(word, 'memory-pic') : el('span', { class: 'en', lang: 'en' }, word.w);
         const card = el('button', { class: 'btn memory-card', onclick: flip });
+        card.classList.add(picture ? 'memory-p' : 'memory-w');
         close();
         grid.append(card);
         function close() {
           card.classList.remove('memory-open', 'memory-miss');
-          card.setAttribute('aria-label', 'ไพ่ใบที่ ' + (i+1));
-          card.textContent = '?';
+          card.setAttribute('aria-label', (picture ? 'ไพ่ภาพ' : 'ไพ่คำ') + ' ใบที่ ' + (i+1));
+          card.replaceChildren(picture ? VK.ico('question') : el('span', { class: 'en memory-abc', lang: 'en', text: 'Abc' }));
         }
         function flip() {
           if (locked || card.disabled || first?.card === card || !ctx.alive()) return;
@@ -57,7 +58,7 @@
               close();
               other.close();
               locked = false;
-            }, 1050);
+            }, ctx.grade === 'high' ? 1050 : 1500);
           }
         }
       });

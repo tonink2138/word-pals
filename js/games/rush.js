@@ -18,10 +18,10 @@
       const prompt = el('button', { class: 'btn rush-prompt' }), grid = el('div', { class: 'rush-grid' });
       const english = w => el('span', { class: 'en', lang: 'en', text: w.w });
       // Pictures are fetched one question ahead, and the clock waits for them: a slow connection never costs time.
-      const sets = ctx.words.map(w => VK.shuffle([w, ...VK.distractors(w, ctx.pool, options - 1)])), ready = {};
-      const load = i => ready[i] ||= Promise.race([new Promise(f => setTimeout(f, 4000)), Promise.all((sets[i] || []).map(o => { const im = new Image(); im.src = VK.picUrl(o); return im.decode().catch(() => {}); }))]);
+      const sets = ctx.words.map(w => VK.shuffle([w, ...VK.distractors(w, ctx.pool, options - 1)])), ready = {}, lost = new Set(); // lost: pictures that can not be shown (no network, not saved yet)
+      const load = i => ready[i] ||= Promise.race([new Promise(f => setTimeout(f, 30000)), Promise.all((sets[i] || []).map(o => { const im = new Image(); im.src = VK.picUrl(o); return im.decode().catch(() => { lost.add(o); }); }))]);
       load(0); load(1);
-      let index = 0, right = 0, remaining = seconds * 1000, delay = 3000, phase = 'count';
+      let index = 0, right = 0, skipped = 0, remaining = seconds * 1000, delay = 3000, phase = 'count';
       let frame, last = performance.now(), announced = last, choices, reading = false;
       const blocked = () => document.hidden || document.querySelector('dialog[open]');
       const resetTime = () => { last = performance.now(); };
@@ -42,6 +42,7 @@
         if (phase === 'end') return;
         phase = 'end';
         cancelAnimationFrame(frame);
+        if (right < need && right + skipped >= need) return VK.noPics(root); // the missing pictures decided it, not the child
         ctx.onRush({ right, total, left: Math.ceil(remaining / 1000), missed });
         ctx.finish();
       }
@@ -68,6 +69,8 @@
         load(index + 1);
         await Promise.all([load(index), !reverse && VK.speak(word.w)]);
         if (!ctx.alive() || turn !== index || phase !== 'answer') return;
+        if (lost.has(word)) { skipped++; index++; return next(); } // nobody could answer this one
+        if (!reverse) [...grid.children].forEach((c, i) => { if (lost.has(choices[i])) c.style.visibility = 'hidden'; });
         reading = false;
         resetTime();
       }

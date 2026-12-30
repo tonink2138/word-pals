@@ -106,3 +106,24 @@
   .spot-game .spot-sent{font-size:1.05rem}.spot-game .spot-th{font-size:.85rem}.spot-game .spot-reveal{padding:0}  .spot-game{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);grid-template-rows:auto auto auto}.spot-game.spot-intro-wrap{display:block}.spot-top,.spot-foot{grid-column:1}.spot-foot .spot-tip{display:none}.spot-game .spot-stage{grid-column:1;flex-direction:column;min-height:0;width:100%;box-sizing:border-box;padding:8px}.spot-game .spot-listen{width:100%;flex:none;min-height:60px;box-sizing:border-box;padding:6px 10px;gap:8px}.spot-game .spot-hint{min-height:48px;padding-block:4px}.spot-game .spot-grid{grid-column:2;grid-row:1/4;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;justify-items:stretch}.spot-game .spot-grid.spot-n4{grid-template-columns:1fr 1fr}.spot-game .spot-grid .spot-card{width:100%;max-width:none;height:clamp(100px,36dvh,150px);padding:8px}.spot-game .spot-grid.spot-n3 .spot-card{height:46dvh}
   .robot-game{grid-template-columns:auto minmax(0,1fr)}.robot-game .robot-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}.robot-game .robot-choice{width:100%;min-width:0;height:clamp(84px,30dvh,120px)}.robot-prompt{grid-column:2}.robot-game .robot-stage{grid-column:1;grid-row:1/3;display:flex;flex-direction:row;gap:8px;align-items:center;width:auto}.robot-game .robot-bot{width:84px;height:84px}.robot-game .robot-actor{width:172px}.robot-game .robot-waves{display:none}.robot-game .robot-bubble{justify-content:center}.robot-game .robot-card{width:172px;padding:6px}.robot-game .robot-pic-box{max-width:150px}.robot-actions{width:100%}.robot-game .robot-judge{min-height:76px}
 }
+
+/* every game has ground under it: the world of its words, fading into the sky; on tall screens the game sits in the middle */
+.play::before{content:"";position:fixed;inset:auto 0 0;height:30vh;height:30dvh;z-index:-1;pointer-events:none;background:var(--scene) 50% 12%/cover;-webkit-mask-image:linear-gradient(transparent,#000 42%);mask-image:linear-gradient(transparent,#000 42%)}
+@media(max-height:600px){.play::before{height:18vh}}
+@media(min-height:700px){
+  #app.play:not(:has(.jigsaw,.rush-game,.boss-game)){min-height:100vh;min-height:100dvh;box-sizing:border-box}
+  .play>.play-root:not(:has(>:is(.jigsaw,.rush-game,.boss-game,.echo-game,.shop-game,.hide-game,.spot-game,.robot-game,.beats-game))){flex:1;display:grid;grid-template-columns:minmax(0,1fr);align-content:center}
+  .play>.play-root>.memory-grid{width:100%}
+}
+.memory-grid .memory-w:not(.memory-open){background:var(--sun)}.memory-card>.ico{width:56%;height:56%}.memory-card .memory-abc{font-size:clamp(16px,34cqi,48px);font-weight:700}
+.memory-grid .memory-card:disabled{background:#ebffea}
+@media(min-width:700px) and (min-height:760px){
+  .memory-grid{max-width:min(840px,74svh)}
+  .spell .spell-pic,.missing .missing-pic{width:min(36svh,400px);height:min(36svh,400px)}
+  .spell .spell-slot,.spell .spell-tile,.missing .missing-tile{width:clamp(56px,10vw,88px);height:clamp(56px,10vw,88px);font-size:clamp(32px,6vw,50px)}
+  .spell-row,.spell-bank,.missing-row,.missing-bank{gap:10px;max-width:760px}.spell-clue .btn{font-size:1.3rem;min-height:60px;padding:6px 18px}
+}
+.resume.again{background:#e3d0ff}.resume.again .btn{background:#fff}
+@media(max-width:640px){.has-review .part{min-height:92px}.has-review .part-art .pic:nth-child(2){max-width:86px}.has-review.start-page{gap:11px}}
+@media(max-width:640px){.resume.again{gap:8px}.resume.again b{font-size:1rem;white-space:nowrap}.resume.again .btn{padding:6px 10px;font-size:1rem}}
+.no-pics{text-align:center;max-width:460px;margin:auto}.no-pics .ico{width:110px;height:110px}

@@ -16,7 +16,7 @@
   function wordsFor(t, n, fit) {
     const me = VK.me, max = VK.GRADES[me.grade][2], pool = poolOf(t).filter(w => !fit || w.len <= max), met = new Set(VK.stages.filter(s => !s.review && me.path[s.id]).flatMap(s => s.words.map(w => w.key)));
     const known = VK.shuffle(pool.filter(w => met.has(w.key) || me.hits[w.key])).sort((a, b) => (me.miss[b.key] || 0) - (me.miss[a.key] || 0) + (Math.random() - .5) * 4).filter((w, i, a) => a.findIndex(x => x.w === w.w) === i).slice(0, n); // orange is a colour and a fruit: once is enough
-    const easy = pool.filter(w => !known.includes(w) && w.len <= max).sort((a, b) => Math.abs(a.len - AIM[me.grade]) - Math.abs(b.len - AIM[me.grade])).slice(0, n * 3), seen = new Set(known.map(w => w.w));
+    const easy = VK.shuffle(pool.filter(w => !known.includes(w) && w.len <= max)).sort((a, b) => Math.abs(a.len - AIM[me.grade]) - Math.abs(b.len - AIM[me.grade])).slice(0, n * 3), seen = new Set(known.map(w => w.w));
     const more = [...VK.shuffle(easy), ...VK.shuffle(pool)].filter(w => !seen.has(w.w) && seen.add(w.w));
     return VK.shuffle([...known, ...more.slice(0, Math.max(0, n - known.length))]);
   }
@@ -43,7 +43,7 @@
       if (r.right < need) {
         tries[mine] = lost + 1;
         return VK.result(1, r.missed.length ? r.missed : words, { title: r.right ? `ตอบถูก ${r.right} จาก ${r.total} ข้อ${need - r.right < 3 ? ' เกือบแล้ว!' : ''}` : 'มาลองกันอีกทีนะ', soft: true, from, note: `อีก ${need - r.right} ข้อก็ผ่านแล้ว` + (lost < 2 ? ' รอบหน้าได้เวลาเพิ่ม' : ''), hint: 'แตะภาพเพื่อฟังคำก่อนลองใหม่' },
-          el('button', { class: 'btn yes', onclick: again }, VK.ico('rush'), 'ลองอีกครั้ง'), el('button', { class: 'btn', text: 'ฝึกแบบไม่จับเวลา', onclick: () => calm(t, lv, words) }), list);
+          el('button', { class: 'btn yes', onclick: again }, VK.ico('rush'), 'ลองอีกครั้ง'), el('button', { class: 'btn', text: 'ฝึกแบบไม่จับเวลา', onclick: () => calm(t, lv, [...new Set([...r.missed, ...words])].slice(0, Math.max(4, new Set(r.missed).size))) }), list);
       }
       const stars = 1 + (r.right === r.total) + (r.left >= seconds * .3), first = !me.path[k]; delete tries[mine];
       if (first) VK.addXp(VK.XP.stage); VK.addXp(stars * VK.XP.star); me.stars += stars; me.path[k] = Math.max(me.path[k] || 0, stars); VK.save();

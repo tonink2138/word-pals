@@ -7,7 +7,7 @@
     start(root, ctx) {
       const words = ctx.words.length > 5 ? ctx.words.slice(0, ctx.grade === 'k' ? 3 : 4) : ctx.words; let wi = 0, step = 0, timer;
       ctx.onCleanup(() => { clearTimeout(timer); VK.hush(); VK.stopListening(); });
-      show();
+      ctx.count(words.length); show();
       function advance() { if (!ctx.alive()) return; VK.hush(); if (++step === STEPS.length) { step = 0; wi++; } show(); }
       function show() {
         ctx.progress(wi * STEPS.length + step, words.length * STEPS.length);
